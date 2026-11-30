@@ -531,7 +531,10 @@ bugs, tech debt, and promised features. Not documentation prose — keep it ters
 - [x] **#190 — BRIGHTNESS GRADIENTS NEVER RENDERED: every card in Explore › Architectural › Kelvin ›
   Brightness Gradients lit one pixel and then a uniform dim run, while its preview drew a per-bulb
   cycle; fx 65 Palette showed one still colour** (numbered 190 to stay clear of the 127/128 branches)
-  - Status: **FIXED on `feat/129-brightness-patterns` (from `bd29c38`), not merged, not tagged** ·
+  - Status: **FIXED on `feat/129-brightness-patterns` (from `bd29c38`); SHIPPED in build 129 (tag
+    `build-129` = `37cf275`, merge `ca6af58` of the branch at `c922bb8`; TestFlight 364) and in
+    build 131 (tag `build-131` = `3191e4b`; TestFlight 368)**; builds 130 and 133 carry it too.
+    *Corrected 2026-11-30:* this line said "not merged, not tagged". ·
     Severity: **P1** · Evidence: **verified-by-bench** (2026-11-14, spare 0.15.4 + home 0.15.1,
     live-view frames, `docs/bench/brightness_patterns_129_bench_2026-11-14.md`) +
     **verified-by-source** (`9c48001`; `completeEffectSegment`; WLED 0.15.1/0.15.4 `FX.cpp`)
@@ -2669,6 +2672,37 @@ commit — merging `main` into this tree will collide with the untracked copies.
   - Files: `lib/features/wled/selector_payload.dart`, `lib/features/wled/wled_effects_catalog.dart`,
     `lib/features/wled/pattern_repository.dart`, `lib/features/wled/wled_payload_utils.dart`.
     Related: **#197**.
+
+- [ ] **#199 — THE SETTINGS SUNRISE-OFF TOGGLE WRITES THE TIMER TABLE OUTSIDE THE SHARED LOCK: its
+  read-modify-write is not serialized with the lease sweep or the schedule sync** (filed
+  2026-11-30; reported while building 133 and listed, not filed, in
+  `docs/release/build_133_candidate.md` section 5)
+  - Status: **OPEN — not in build 133** · Severity: **P2** · Evidence: **verified-by-source** @
+    `44c7c55` (= `build-133`) for the missing lock; the interleaving itself is **suspected**, not
+    reproduced, no controller involved.
+  - **Cause.** Build 133 put every other read-modify-write of the controller's timer table behind
+    one lock, `timerTableWriteLockProvider` (`lib/features/schedule/timer_table_write_lock.dart:18`):
+    the lease manager takes it as `_wledWriteLock`
+    (`lib/features/schedule/calendar_entry_lease_manager.dart:598`, `:1701`, `:1960`) and the
+    schedule sync around `syncAll` (`lib/features/schedule/schedule_sync.dart:954`). The Settings
+    toggle does not. `lib/features/site/settings_page.dart:1063` calls
+    `SunriseOffController.setEnabled` (`lib/features/schedule/sunrise_off_service.dart:364`), and
+    `SunriseOffService._write` (`sunrise_off_service.dart:174`) reads the table
+    (`_composeOwnedTable`, `:320`; the read at `:324`, `composeSunriseOffWrite` at `:334`) and
+    writes the composed table back (`:203-209`) with no lock. `timerTableWriteLockProvider` is not
+    referenced anywhere in that file.
+  - **Effect (suspected).** The lock's own comment (`timer_table_write_lock.dart:4-9`) describes
+    the hazard for its two holders: the second writer sends a table built from a read taken before
+    the first writer's write. The toggle has the same read-then-write shape, so a toggle that
+    overlaps a sweep or a sync could put back rows the other had just changed, or have its own
+    slot-8 change put back. It needs the toggle and a sweep or sync inside the same few seconds.
+  - **Fix shape (not built):** hold `timerTableWriteLockProvider` around the read, compose and
+    write in `_write`. The lock is not re-entrant (`timer_table_write_lock.dart:12-13`), so nothing
+    that runs while holding it may wait on another holder. Add a serialization test that fails
+    without the lock.
+  - Files: `lib/features/schedule/sunrise_off_service.dart`,
+    `lib/features/schedule/timer_table_write_lock.dart`, `lib/features/site/settings_page.dart`.
+    Related: **#193**, **#196**.
 
 - [x] **#122 — "NEXT THREE NIGHTS" IS NOT A MULTI-NIGHT REQUEST (smoke F3): the compound detector
   matches "days" only**

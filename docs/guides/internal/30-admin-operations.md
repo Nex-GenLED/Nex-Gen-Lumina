@@ -24,7 +24,7 @@ Demo codes and demo leads are Firestore collections read in the console; there i
 
 ## Testers and builds
 
-- iOS: TestFlight only. Add testers in App Store Connect. The current build is 2.5.10 build 116; the build number testers see comes from the CI counter and is recorded in the ledger row when known.
+- iOS: TestFlight only. Add testers in App Store Connect. The current build is TestFlight 369 (2.5.10 build 133). The App Store submission under review is separate: 2.5.10 (TestFlight 363). The build number testers see comes from the CI counter and is recorded in the ledger row when known.
 - Android: Play closed testing. Production access needs 12 opted-in testers for 14 continuous days; the last recorded count was 4. A built bundle consumes its version code whether or not it is uploaded; bump before building. The +116 bundle is built and not uploaded.
 - Every build gets a ledger row and a release-notes entry with the tester text and a rollback note. Run `node scripts/docs_guard.mjs` and re-stamp the facts the build touched before the bump (build convention 9).
 

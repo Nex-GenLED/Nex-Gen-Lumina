@@ -206,6 +206,44 @@ node scripts/docs_guard.mjs --links-all  # optional: every markdown link under d
 
 ## Operational flags
 
+### ANDROID +133 — AAB built 2026-11-28 from `44c7c55` (= tag `build-133`) — built and verified, NOT uploaded to Play
+
+| item | value |
+|---|---|
+| Source | Tag `build-133` = `44c7c55` (tag object `7d4acd2`), the bump commit `chore(version): 2.5.10+133` (convention 1), so this bundle carries the same app code as iOS +133 below. Built in the worktree `lumina-b133`, detached at `44c7c55`. |
+| Build | Local Flutter 3.41.2 / Dart 3.11.0 (the store recipe): `flutter build appbundle --release --obfuscate --split-debug-info=build/debug-info/android`. Built 2026-11-28 04:34:31Z to 04:46:36Z (2026-11-27 22:34 to 22:46 CST); Gradle `bundleRelease` 688.9 s; flutter exit 0. |
+| Android artifact | `Documents\Lumina Android Releases\lumina-2.5.10-133.aab` (the owner's Documents folder), **70,787,506 bytes**, sha256 `a2d417179d9a67ac56b857592ca0c535f404258d68aa56a36f961925777611ce` (`lumina-2.5.10-133.aab.sha256` alongside; re-hashed 2026-11-30 after the copy out of the build worktree, matches, and the copy is byte-identical to the worktree original). **versionCode 133** / versionName 2.5.10; package `com.nexgenled.lumina`; minSdk 24 / targetSdk 36 / compileSdk 36. |
+| Signer | `jarsigner`: jar verified. `CN=Tyler Honeycutt, OU=Nex-Gen LED LLC, O=Nex-Gen LED LLC, L=Blue Springs, ST=MO, C=US`; certificate SHA-1 `8E:4A:35:82:8B:32:BA:52:B9:93:25:25:B8:5E:B4:D4:FD:0A:57:DA`, SHA-256 `96:6A:36:4E:24:DB:4D:36:6F:6C:EF:F6:EA:26:80:34:16:9D:82:64:76:A8:2F:F1:71:A7:68:B9:A1:C8:6D:DF`, the same certificate as `lumina-2.5.10-128.aab` (SHA-256 identical). |
+| Manifest vs 128 | `git diff --stat build-128 build-133 -- android ios functions firestore.rules firestore.indexes.json codemagic.yaml` is EMPTY: no Android or iOS shell change since +128. |
+| Symbols | `Documents\Lumina Android Releases\symbols-2.5.10-133\app.android-{arm,arm64,x64}.symbols` (7,061,256 / 8,101,720 / 8,110,376 bytes; three files). Keep them: they are needed to read Play crash reports from this build. The build produced no `mapping.txt` and no native-debug-symbols zip. |
+| Records | In the same folder: `android133_build.txt` (build log), `verify_133.txt` (bundletool, jarsigner and keytool verification log) and `ANDROID_133_ledger_row.txt` (the note this row is written from). |
+| Upload | **NOT uploaded to Google Play** (owner, 2026-11-30). Status: built and verified, not uploaded to Play. The last Android upload is +128 on 2026-11-16 (ANDROID +128 below); no Android bundle is recorded for 129 to 131, and there is no build 132. |
+| Marker | `.android-versioncode-state` (main checkout, git-ignored) not changed for this bundle; it reads 128, the value set at ANDROID +128. |
+| **Next Android bundle** | **versionCode must be 134 or higher.** 133 is consumed by this build whether or not it is uploaded. |
+| Rollback | Nothing to roll back: not uploaded. |
+
+### +133 — build-133 tagged 2026-11-28 03:43:59Z (2026-11-27 21:43:59 CST) (Codemagic build number: 369) — a saved design keeps and applies each channel's own look and Home shows "Saving…", the power button relights every channel after a timed OFF, expired lease rows are never re-sent, the lease expiry sweep runs when the controller becomes ready; carries 131 — the customers' TestFlight group received it automatically
+
+| item | value |
+|---|---|
+| Tag | `build-133` = `44c7c55` (annotated, tag object `7d4acd2`, on the bump commit `chore(version): 2.5.10+133`; convention 1). Branch `feat/133-candidate`, cut from `feat/131-candidate` at `7877cc7`. main untouched (`699a498`). |
+| Base | `3191e4b` (= `build-131`). First-parent `3191e4b..44c7c55` (6): `aa47f8e` `7877cc7` docs only (build 131's ledger row, TestFlight number and release-notes entry; the App Store submission and T-E6 lines); `4f13081` merge `feat/132-saved-designs` @ `0d58634`; `ac0fa3a` merge `feat/133-schedule-reliability` @ `b000d31`; `cc22a50` docs only (candidate note, FACTS T-B3, #197 and #198); `44c7c55` bump (`pubspec.yaml` and `lib/app_version.dart`). Outside `docs/`: 39 files, +5,729 / −145 against build-131 (`lib/` 20 files, +1,122 / −143: the 19 files of the two merges and `app_version.dart`; `test/` 18 files, +4,606 / −1; the `pubspec.yaml` version line). |
+| No build 132 | The version goes from +131 to +133. The bump commit's message: "Build 132 was folded into this candidate, so there is no +132 build." No `build-132` tag exists. |
+| Contents | **build 133 = build 131 + saved designs per channel (the 132 work) + three schedule-reliability fixes.** Saved designs (`4f13081`): Save As Custom Pattern and the Now Playing save read the controller once at the tap and store each playing channel's own look; My Designs' Apply and a favourite tapped on Home send each stored channel its own look (direction is not restored); Home shows "Saving…" while the save reads the lights, and a failed read saves nothing and says so; the Pattern Editor's SAVE updates the saved design it was opened from; Home's Color Sequence says only the first three colours light; the Favorites picker says why it refuses a painted design. Schedule reliability (`ac0fa3a`): power-on relights all channels after a timed OFF (`46aca0a`: when the last poll, at most 30 seconds old, shows every channel off, the power circle's ON names every channel); expired lease rows are never re-sent (`3ba6623`); the lease expiry sweep runs when the controller becomes reachable (`e3e08ec`: after 2 seconds ready, at most once every 30 seconds), and the lease manager and the schedule sync share one timer-table lock. Files #191 to #198. Carries 131. Notes: `docs/release/build_133_candidate.md`. FACTS T-B1 updated 2026-11-30. |
+| **Old 130 queue** | The queue moved from 130 to 131 (healer re-read, lease sweep, tuner hardening, Info values) is NOT in this build either (candidate note, section 5). No later build is named for it here. |
+| Version | `2.5.10+133`. The App Store submission remains TestFlight 363 (build 128), version 2.5.10, Waiting for Review (owner, 2026-11-30); the tag message names it too. **If Apple approves 2.5.10, every later build must be 2.5.11.** |
+| Not changed | `git diff --stat build-131 build-133 -- functions firestore.rules firestore.indexes.json codemagic.yaml ios android` is EMPTY. |
+| Gates on `44c7c55` | **Unknown in this row:** the measured results on the tag are not recorded in the repo or in the tag message. The candidate note (section 7) gives the expected values from the two branches' own gates: Flutter 3.47.9 analyze 0 errors / 12 warnings / 339 infos, Flutter 3.41.2 analyze 0 / 12 / 334, `TZ=UTC0` suite 6,837 pass / 39 skip / 0 fail on both, golden 1 / 1, `docs_guard` 44 files / 143 facts / 0 / 0. |
+| Codemagic | iOS Release #369, started by the tag: green, 15 m 56 s, Mac mini M2, Flutter 3.47.9 (owner, 2026-11-30). |
+| Functions | No deploy recorded. No functions, rules or indexes change (Not changed, above). |
+| Check-run | Not read. |
+| iOS build number | **369**: TestFlight `2.5.10 (369)` (owner, 2026-11-30), the next number after 368 (+131). It is Codemagic's `PROJECT_BUILD_NUMBER`, not pubspec's +133. |
+| Distribution | **The customers' TestFlight group received it automatically; the planned Bench hold was not in place** (owner, 2026-11-30). The date the group received it: unknown. |
+| Bench | The candidate note (section 6) lists nine checks for this build and two carried from 131, done by the owner. Whether any was run before the customers' group received the build: unknown. The power-on fix was not dropped (candidate note, section 8): `46aca0a` is in the tag. |
+| Android | Built from this tag on 2026-11-28, versionCode 133, not uploaded to Play: see ANDROID +133 above. |
+| Docs guard | `docs_guard` on this docs commit: 44 files / 143 facts / 0 failures / 0 warnings, run under both SDKs' environments (the guard is a Node script). |
+| Rollback | If withdrawn: expire the build in App Store Connect. Withdrawal text, and which build is "the previous build": `docs/release/build_133_candidate.md` section 2. |
+
 ### +131 — build-131 tagged 2026-11-25 13:55:56Z (07:55:56 CST) (Codemagic build number: 368) — two-colour Glitter sparkles bright white again, Design Studio's per-light brightness on Apply, Clean Up and Lumina's entry delete finish when their screen closes, relay timing tests on fake time; carries 130
 
 | item | value |

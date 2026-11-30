@@ -4,9 +4,14 @@ Assembled 2026-11-26 (CST) on the branch `feat/133-candidate`, cut from
 `feat/131-candidate` at `7877cc76` (docs only on top of the build-131 tag's
 commit `3191e4b0`). Two finished feature branches merged with `--no-ff`, one
 at a time, each at the tip named below; one conflict, in
-`docs/BUGS_AND_DEBT.md` only (section 1). **Not bumped and not tagged:**
-`pubspec.yaml` and `lib/app_version.dart` are build 131's; the bump is a
-separate later step. No Firestore rules, functions, indexes or config write.
+`docs/BUGS_AND_DEBT.md` only (section 1). **Tagged `build-133` at `44c7c55`,
+the bump commit `chore(version): 2.5.10+133` that follows this note
+(convention 1); the tag matches Codemagic's `build-*` trigger for the iOS
+Release workflow; TestFlight 2.5.10 (369), and the customers' TestFlight
+group received it automatically (section 8).** When this note was written
+the branch was not bumped and not tagged: `pubspec.yaml` and
+`lib/app_version.dart` were build 131's, and the bump was a separate later
+step. No Firestore rules, functions, indexes or config write.
 No controller, bench unit or production system was contacted to assemble it;
 the tests use fakes. No merge into main.
 
@@ -55,7 +60,8 @@ the tests use fakes. No merge into main.
 
 Against `build-131`, `lib/` changes in 19 files, +1,121 / −142: 132's 12
 files (+635 / −104) and 133's 7 (+486 / −38). No `lib/` file is touched by
-both branches.
+both branches. (At the tag the bump adds `lib/app_version.dart`: 20 files,
++1,122 / −143.)
 
 - 132: `app_router.dart`; `features/dashboard/wled_dashboard_page.dart`;
   `features/design/` `apply_saved_design.dart`, `design_card_route.dart`
@@ -74,9 +80,10 @@ both branches.
 `test/`: 18 files (section 4). `docs/`: `BUGS_AND_DEBT.md` (#191 to #198),
 this note, the +131 ledger row's Contents sentence, and FACTS row T-B3.
 `git diff --stat build-131 -- pubspec.yaml lib/app_version.dart functions firestore.rules firestore.indexes.json storage.rules codemagic.yaml ios android esp32-bridge`
-is EMPTY.
+is EMPTY. (True before the bump. The bump `44c7c55` then changed
+`pubspec.yaml` and `lib/app_version.dart`, and nothing else on that list.)
 
-## 2. Release notes — build 133 (candidate, not shipped)
+## 2. Release notes — build 133 (written as a candidate; shipped as TestFlight 369)
 
 **What changed:** When the channels of your lights each show a different
 look and you save it (Save As Custom Pattern, or Save from Now Playing), the
@@ -192,13 +199,18 @@ in the entry.
 - Date-bounded lease rows (#196).
 - The Settings sunrise-off toggle reads and rewrites the timer table outside
   the lock the lease sweep and the schedule sync now share
-  (`lib/features/schedule/sunrise_off_service.dart`); not filed.
+  (`lib/features/schedule/sunrise_off_service.dart`); not filed when this
+  note was written, filed 2026-11-30 as #199.
 - The old 130 queue (healer re-read, lease sweep, tuner hardening, Info
   values), as listed for builds 130 and 131.
 - Marching Stripes: not built.
 - Preview work: none.
 
 ## 6. Bench pending (owner)
+
+*Added 2026-11-30:* the customers' TestFlight group received build 133
+automatically; the planned Bench hold was not in place. Whether the checks
+below were run before that is unknown.
 
 Build 132:
 
@@ -241,6 +253,10 @@ Expected, from the two branches' own gates:
 
 6,837 = 6,673 + 103 (132) + 61 (133).
 
+*Added 2026-11-30:* the table above is the expectation written before the
+bump. The measured results on the tag `44c7c55` are not recorded in the repo
+or in the tag message, so the ledger's +133 row marks them unknown.
+
 ## 8. Dropping the power-on fix before tagging
 
 If the bench does not reproduce the dark power-on, run
@@ -248,3 +264,26 @@ If the bench does not reproduce the dark power-on, run
 (no later commit touches its five files), and its test file
 `master_power_relight_test.dart` goes with it, so the suite count drops by
 that file's tests.
+
+**Outcome, added 2026-11-30: not dropped.** `46aca0ab` was not reverted; it is
+in the tag, so build 133 ships the power-on relight.
+
+**Shipped state, added 2026-11-30.**
+
+- Bumped: `44c7c55`, `chore(version): 2.5.10+133` (`pubspec.yaml` and
+  `lib/app_version.dart` only). There is no build 132; the bump commit's
+  message says build 132 was folded into this candidate.
+- Tagged: `build-133` = `44c7c55` (annotated, tag object `7d4acd2`), tagged
+  2026-11-28 03:43:59Z (2026-11-27 21:43:59 CST).
+- iOS: Codemagic iOS Release #369, started by the tag, green, 15 m 56 s, Mac
+  mini M2, Flutter 3.47.9. TestFlight 2.5.10 (369). The customers' TestFlight
+  group received it automatically; the planned Bench hold was not in place.
+  The date the group received it is unknown.
+- App Store: the submission is still 2.5.10 (TestFlight 363, build 128),
+  waiting for review.
+- Android: a bundle was built from the tag on 2026-11-28 (versionCode 133,
+  versionName 2.5.10) and verified. It is not uploaded to Google Play.
+  versionCode 133 is consumed, so the next Android bundle needs 134 or
+  higher.
+- Records: `docs/BUILD_LEDGER.md` rows +133 and ANDROID +133;
+  `docs/guides/internal/31-release-notes.md`, build 133.
