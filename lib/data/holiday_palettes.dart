@@ -11,14 +11,14 @@ class HolidayPalettes {
       name: 'Classic Christmas',
       description: 'Traditional red, green, and white',
       colors: [Color(0xFFFF0000), Color(0xFF00FF00), Color(0xFFFFFFFF)],
-      suggestedEffects: [12, 41, 43, 0], // Theater Chase, Running, Twinkle, Solid
+      suggestedEffects: [12, 41, 43, 0], // Fade, Lighthouse, Rain, Solid
     ),
     NamedPalette(
       id: 'xmas_candycane',
       name: 'Candy Cane',
       description: 'Red and white stripes',
       colors: [Color(0xFFFF0000), Color(0xFFFFFFFF)],
-      suggestedEffects: [12, 41, 0], // Theater Chase, Running, Solid
+      suggestedEffects: [12, 41, 0], // Fade, Lighthouse, Solid
     ),
     NamedPalette(
       id: 'xmas_grinch',
@@ -26,56 +26,56 @@ class HolidayPalettes {
       searchAliases: ['The Grinch'],
       description: 'Shades of green with a hint of red',
       colors: [Color(0xFF00FF00), Color(0xFF228B22), Color(0xFFFF0000)],
-      suggestedEffects: [2, 41, 0], // Breathe, Running, Solid
+      suggestedEffects: [2, 41, 0], // Breathe, Lighthouse, Solid
     ),
     NamedPalette(
       id: 'xmas_frosty',
       name: 'Snowman',
       description: 'Icy blue and white winter tones',
       colors: [Color(0xFF87CEEB), Color(0xFFFFFFFF), Color(0xFFADD8E6)],
-      suggestedEffects: [43, 2, 0], // Twinkle, Breathe, Solid
+      suggestedEffects: [43, 2, 0], // Rain, Breathe, Solid
     ),
     NamedPalette(
       id: 'xmas_santa',
       name: 'Santa Claus',
       description: 'Santa red with white and black accents',
       colors: [Color(0xFFFF0000), Color(0xFFFFFFFF), Color(0xFF000000)],
-      suggestedEffects: [12, 0], // Theater Chase, Solid
+      suggestedEffects: [12, 0], // Fade, Solid
     ),
     NamedPalette(
       id: 'xmas_nutcracker',
       name: 'Nutcracker',
       description: 'Royal red and gold',
       colors: [Color(0xFFDC143C), Color(0xFFFFD700), Color(0xFF000000)],
-      suggestedEffects: [12, 41, 0], // Theater Chase, Running, Solid
+      suggestedEffects: [12, 41, 0], // Fade, Lighthouse, Solid
     ),
     NamedPalette(
       id: 'xmas_winterwonderland',
       name: 'Winter Wonderland',
       description: 'Silver, blue, and white snow',
       colors: [Color(0xFFC0C0C0), Color(0xFF4169E1), Color(0xFFFFFFFF)],
-      suggestedEffects: [43, 2, 0], // Twinkle, Breathe, Solid
+      suggestedEffects: [43, 2, 0], // Rain, Breathe, Solid
     ),
     NamedPalette(
       id: 'xmas_northpole',
       name: 'North Pole',
       description: 'Green, red, and gold festive',
       colors: [Color(0xFF00FF00), Color(0xFFFF0000), Color(0xFFFFD700)],
-      suggestedEffects: [12, 43, 0], // Theater Chase, Twinkle, Solid
+      suggestedEffects: [12, 43, 0], // Fade, Rain, Solid
     ),
     NamedPalette(
       id: 'xmas_goldbells',
       name: 'Gold Bells',
       description: 'Warm gold and cream tones',
       colors: [Color(0xFFFFD700), Color(0xFFFFFDD0), Color(0xFFDAA520)],
-      suggestedEffects: [2, 43, 0], // Breathe, Twinkle, Solid
+      suggestedEffects: [2, 43, 0], // Breathe, Rain, Solid
     ),
     NamedPalette(
       id: 'xmas_silvertinsel',
       name: 'Silver Tinsel',
       description: 'Sparkling silver and white',
       colors: [Color(0xFFC0C0C0), Color(0xFFFFFFFF), Color(0xFFE8E8E8)],
-      suggestedEffects: [43, 87, 0], // Twinkle, Glitter, Solid
+      suggestedEffects: [43, 87, 0], // Rain, Glitter, Solid
     ),
     NamedPalette(
       id: 'xmas_rudolph',
@@ -89,7 +89,90 @@ class HolidayPalettes {
       name: 'Snowflake',
       description: 'Pure white with ice blue',
       colors: [Color(0xFFFFFFFF), Color(0xFFB0E0E6)],
-      suggestedEffects: [43, 0], // Twinkle, Solid
+      suggestedEffects: [43, 0], // Rain, Solid
+    ),
+
+    // ---- Added 2026-11-29 (owner's list). Deep, saturated LED colours: no
+    // black, no pastels, at most three, whites are RGB whites (W stays 0).
+    // The hex is what is SENT; the controller's colour gamma 2.8
+    // (kNglLightGammaConfig) lights 255*(v/255)^2.8 per channel, so each value
+    // is chosen for that lit result (owner's table, 2026-11-30). The gold
+    // #FFA800 (also Gingerbread's amber) matches the bench-verified team gold
+    // chosen on 2026-11-10 (team_led_colors.dart): golds with green above
+    // about 181 read whiter on the house.
+    // Each reuses an effect list the entries above already carry; the effect
+    // names are WledEffectsCatalog's. "Winter Sunset" stands in for the
+    // planned "Northern Lights", a name Nature & Outdoors and Seasonal Vibes
+    // already use.
+    NamedPalette(
+      id: 'xmas_frozenlake',
+      name: 'Frozen Lake',
+      description: 'Deep blue, ice blue and white',
+      colors: [Color(0xFF0050FF), Color(0xFF00C8FF), Color(0xFFFFFFFF)],
+      suggestedEffects: [43, 2, 0], // Rain, Breathe, Solid (as Snowman)
+    ),
+    NamedPalette(
+      id: 'xmas_redgold',
+      name: 'Red & Gold',
+      description: 'Deep red and warm gold',
+      colors: [Color(0xFFFF0000), Color(0xFFFFA800)],
+      suggestedEffects: [12, 41, 0], // Fade, Lighthouse, Solid (as Nutcracker)
+    ),
+    NamedPalette(
+      id: 'xmas_evergreengold',
+      name: 'Evergreen & Gold',
+      description: 'Evergreen and warm gold',
+      colors: [Color(0xFF00E600), Color(0xFFFFA800)],
+      suggestedEffects: [12, 41, 0], // Fade, Lighthouse, Solid (as Nutcracker)
+    ),
+    NamedPalette(
+      id: 'xmas_wintersunset',
+      name: 'Winter Sunset',
+      description: 'Orange, magenta and violet dusk',
+      colors: [Color(0xFFFFA100), Color(0xFFFF00B8), Color(0xFFB400FF)],
+      suggestedEffects: [2, 43, 0], // Breathe, Rain, Solid (as Gold Bells)
+    ),
+    NamedPalette(
+      id: 'xmas_sugarplum',
+      name: 'Sugar Plum',
+      description: 'Violet and magenta',
+      colors: [Color(0xFFCC00FF), Color(0xFFFF00B8)],
+      suggestedEffects: [2, 43, 0], // Breathe, Rain, Solid (as Gold Bells)
+    ),
+    NamedPalette(
+      id: 'xmas_gingerbread',
+      name: 'Gingerbread',
+      description: 'Warm orange and amber spice',
+      colors: [Color(0xFFFF8000), Color(0xFFFFA800), Color(0xFFFFE1B0)],
+      suggestedEffects: [2, 43, 0], // Breathe, Rain, Solid (as Gold Bells)
+    ),
+    NamedPalette(
+      id: 'xmas_silentnight',
+      name: 'Silent Night',
+      description: 'Midnight blue, violet and starlight',
+      colors: [Color(0xFF0014C8), Color(0xFF9600FF), Color(0xFFC8D2FF)],
+      suggestedEffects: [43, 2, 0], // Rain, Breathe, Solid (as Snowman)
+    ),
+    NamedPalette(
+      id: 'xmas_mistletoe',
+      name: 'Mistletoe',
+      description: 'Green with a berry pink',
+      colors: [Color(0xFF00E600), Color(0xFFFF00B8)],
+      suggestedEffects: [12, 41, 0], // Fade, Lighthouse, Solid (as Candy Cane)
+    ),
+    NamedPalette(
+      id: 'xmas_starofbethlehem',
+      name: 'Star of Bethlehem',
+      description: 'Night blue with a gold star',
+      colors: [Color(0xFF0028FF), Color(0xFFFFA800)],
+      suggestedEffects: [43, 87, 0], // Rain, Glitter, Solid (as Silver Tinsel)
+    ),
+    NamedPalette(
+      id: 'xmas_icefire',
+      name: 'Ice Fire',
+      description: 'Red and ice blue',
+      colors: [Color(0xFFFF0000), Color(0xFF00D2FF)],
+      suggestedEffects: [12, 41, 0], // Fade, Lighthouse, Solid (as Candy Cane)
     ),
   ];
 

@@ -1,4 +1,5 @@
 import 'package:nexgen_command/data/sports_teams.dart';
+import 'package:nexgen_command/data/local_schools.dart';
 import 'package:nexgen_command/data/ncaa_conferences.dart';
 import 'package:nexgen_command/data/team_color_database.dart';
 import 'package:nexgen_command/features/sports_alerts/models/sport_type.dart';
@@ -223,6 +224,9 @@ class SportsLibraryBuilder {
 
     // Golf folders and themes
     nodes.addAll(GolfLibraryBuilder.buildFullGolfHierarchy());
+
+    // Local Schools folder and its cards (last, after Golf)
+    nodes.addAll(LocalSchoolsLibrary.buildHierarchy());
 
     return nodes;
   }
