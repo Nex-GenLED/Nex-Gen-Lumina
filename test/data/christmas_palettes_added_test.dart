@@ -30,14 +30,14 @@ const _original = [
 /// The ten added, in order: id, name, 0xRRGGBB colours.
 const _added = <(String, String, List<int>)>[
   ('xmas_frozenlake', 'Frozen Lake', [0x0050FF, 0x00C8FF, 0xFFFFFF]),
-  ('xmas_redgold', 'Red & Gold', [0xFF0000, 0xFFD200]),
-  ('xmas_evergreengold', 'Evergreen & Gold', [0x00E600, 0xFFD200]),
+  ('xmas_redgold', 'Red & Gold', [0xFF0000, 0xFFA800]),
+  ('xmas_evergreengold', 'Evergreen & Gold', [0x00E600, 0xFFA800]),
   ('xmas_wintersunset', 'Winter Sunset', [0xFFA100, 0xFF00B8, 0xB400FF]),
   ('xmas_sugarplum', 'Sugar Plum', [0xCC00FF, 0xFF00B8]),
-  ('xmas_gingerbread', 'Gingerbread', [0xFF8000, 0xFFBD00, 0xFFE1B0]),
+  ('xmas_gingerbread', 'Gingerbread', [0xFF8000, 0xFFA800, 0xFFE1B0]),
   ('xmas_silentnight', 'Silent Night', [0x0014C8, 0x9600FF, 0xC8D2FF]),
   ('xmas_mistletoe', 'Mistletoe', [0x00E600, 0xFF00B8]),
-  ('xmas_starofbethlehem', 'Star of Bethlehem', [0x0028FF, 0xFFD200]),
+  ('xmas_starofbethlehem', 'Star of Bethlehem', [0x0028FF, 0xFFA800]),
   ('xmas_icefire', 'Ice Fire', [0xFF0000, 0x00D2FF]),
 ];
 

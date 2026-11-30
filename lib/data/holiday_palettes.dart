@@ -96,7 +96,10 @@ class HolidayPalettes {
     // black, no pastels, at most three, whites are RGB whites (W stays 0).
     // The hex is what is SENT; the controller's colour gamma 2.8
     // (kNglLightGammaConfig) lights 255*(v/255)^2.8 per channel, so each value
-    // is chosen for that lit result (owner's table, 2026-11-30).
+    // is chosen for that lit result (owner's table, 2026-11-30). The gold
+    // #FFA800 (also Gingerbread's amber) matches the bench-verified team gold
+    // chosen on 2026-11-10 (team_led_colors.dart): golds with green above
+    // about 181 read whiter on the house.
     // Each reuses an effect list the entries above already carry; the effect
     // names are WledEffectsCatalog's. "Winter Sunset" stands in for the
     // planned "Northern Lights", a name Nature & Outdoors and Seasonal Vibes
@@ -112,14 +115,14 @@ class HolidayPalettes {
       id: 'xmas_redgold',
       name: 'Red & Gold',
       description: 'Deep red and warm gold',
-      colors: [Color(0xFFFF0000), Color(0xFFFFD200)],
+      colors: [Color(0xFFFF0000), Color(0xFFFFA800)],
       suggestedEffects: [12, 41, 0], // Fade, Lighthouse, Solid (as Nutcracker)
     ),
     NamedPalette(
       id: 'xmas_evergreengold',
       name: 'Evergreen & Gold',
       description: 'Evergreen and warm gold',
-      colors: [Color(0xFF00E600), Color(0xFFFFD200)],
+      colors: [Color(0xFF00E600), Color(0xFFFFA800)],
       suggestedEffects: [12, 41, 0], // Fade, Lighthouse, Solid (as Nutcracker)
     ),
     NamedPalette(
@@ -140,7 +143,7 @@ class HolidayPalettes {
       id: 'xmas_gingerbread',
       name: 'Gingerbread',
       description: 'Warm orange and amber spice',
-      colors: [Color(0xFFFF8000), Color(0xFFFFBD00), Color(0xFFFFE1B0)],
+      colors: [Color(0xFFFF8000), Color(0xFFFFA800), Color(0xFFFFE1B0)],
       suggestedEffects: [2, 43, 0], // Breathe, Rain, Solid (as Gold Bells)
     ),
     NamedPalette(
@@ -161,7 +164,7 @@ class HolidayPalettes {
       id: 'xmas_starofbethlehem',
       name: 'Star of Bethlehem',
       description: 'Night blue with a gold star',
-      colors: [Color(0xFF0028FF), Color(0xFFFFD200)],
+      colors: [Color(0xFF0028FF), Color(0xFFFFA800)],
       suggestedEffects: [43, 87, 0], // Rain, Glitter, Solid (as Silver Tinsel)
     ),
     NamedPalette(
