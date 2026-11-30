@@ -14,7 +14,8 @@ import 'package:nexgen_command/features/wled/library_hierarchy_models.dart';
 /// chokepoint sends it as off.
 ///
 /// [LocalSchool.colors] go to the lights exactly as written here
-/// (`teamColors` stays false). Sports team cards set it because their tables
+/// (`teamColors` stays false). The controller's colour gamma 2.8 then lights
+/// 255*(v/255)^2.8 per channel, and each value is chosen for that lit result. Sports team cards set it because their tables
 /// hold brand hex that team_led_colors.dart recalibrates; these are not in
 /// that table.
 ///
@@ -34,8 +35,8 @@ class LocalSchool {
 /// Every local school, in folder order. One line per school: edit a line to
 /// change a colour, add a line to add a school.
 const List<LocalSchool> kLocalSchools = [
-  LocalSchool('local_school_blue_springs_south', 'Blue Springs South', [Color(0xFF0066FF), Color(0xFF0028C8)]), // electric blue, royal blue
-  LocalSchool('local_school_william_bryant_elementary', 'William Bryant Elementary', [Color(0xFFA00018), Color(0xFFBEC3D2)]), // maroon, grey/silver
+  LocalSchool('local_school_blue_springs_south', 'Blue Springs South', [Color(0xFF00B8FF), Color(0xFF0028C8)]), // electric blue, royal blue
+  LocalSchool('local_school_william_bryant_elementary', 'William Bryant Elementary', [Color(0xFFBE0000), Color(0xFFBEC3D2)]), // maroon, grey/silver
 ];
 
 /// The Local Schools folder's node id.

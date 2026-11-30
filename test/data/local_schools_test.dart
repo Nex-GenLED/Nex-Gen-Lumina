@@ -18,11 +18,11 @@ import 'package:nexgen_command/features/wled/wled_payload_utils.dart';
 /// The owner's values, as `col` entries (RGBW, W = 0).
 const _expected = <String, List<List<int>>>{
   'Blue Springs South': [
-    [0x00, 0x66, 0xFF, 0], // electric blue #0066FF
+    [0x00, 0xB8, 0xFF, 0], // electric blue #00B8FF
     [0x00, 0x28, 0xC8, 0], // royal blue #0028C8
   ],
   'William Bryant Elementary': [
-    [0xA0, 0x00, 0x18, 0], // maroon #A00018
+    [0xBE, 0x00, 0x00, 0], // maroon #BE0000
     [0xBE, 0xC3, 0xD2, 0], // grey/silver #BEC3D2
   ],
 };

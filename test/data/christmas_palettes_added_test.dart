@@ -30,15 +30,15 @@ const _original = [
 /// The ten added, in order: id, name, 0xRRGGBB colours.
 const _added = <(String, String, List<int>)>[
   ('xmas_frozenlake', 'Frozen Lake', [0x0050FF, 0x00C8FF, 0xFFFFFF]),
-  ('xmas_redgold', 'Red & Gold', [0xFF0000, 0xFF7800]),
-  ('xmas_evergreengold', 'Evergreen & Gold', [0x00C800, 0xFF7800]),
-  ('xmas_wintersunset', 'Winter Sunset', [0xFF3C00, 0xFF0078, 0x6400FF]),
-  ('xmas_sugarplum', 'Sugar Plum', [0x9600FF, 0xFF0078]),
-  ('xmas_gingerbread', 'Gingerbread', [0xFF3C00, 0xFF8200, 0xFFB450]),
-  ('xmas_silentnight', 'Silent Night', [0x0014C8, 0x5A00FF, 0xC8D2FF]),
-  ('xmas_mistletoe', 'Mistletoe', [0x00C828, 0xFF1478]),
-  ('xmas_starofbethlehem', 'Star of Bethlehem', [0x0028FF, 0xFF7800]),
-  ('xmas_icefire', 'Ice Fire', [0xFF0000, 0x00A0FF]),
+  ('xmas_redgold', 'Red & Gold', [0xFF0000, 0xFFD200]),
+  ('xmas_evergreengold', 'Evergreen & Gold', [0x00E600, 0xFFD200]),
+  ('xmas_wintersunset', 'Winter Sunset', [0xFFA100, 0xFF00B8, 0xB400FF]),
+  ('xmas_sugarplum', 'Sugar Plum', [0xCC00FF, 0xFF00B8]),
+  ('xmas_gingerbread', 'Gingerbread', [0xFF8000, 0xFFBD00, 0xFFE1B0]),
+  ('xmas_silentnight', 'Silent Night', [0x0014C8, 0x9600FF, 0xC8D2FF]),
+  ('xmas_mistletoe', 'Mistletoe', [0x00E600, 0xFF00B8]),
+  ('xmas_starofbethlehem', 'Star of Bethlehem', [0x0028FF, 0xFFD200]),
+  ('xmas_icefire', 'Ice Fire', [0xFF0000, 0x00D2FF]),
 ];
 
 int _rgb(Color c) => c.toARGB32() & 0xFFFFFF;
