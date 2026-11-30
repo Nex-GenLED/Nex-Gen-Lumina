@@ -91,6 +91,83 @@ class HolidayPalettes {
       colors: [Color(0xFFFFFFFF), Color(0xFFB0E0E6)],
       suggestedEffects: [43, 0], // Twinkle, Solid
     ),
+
+    // ---- Added 2026-11-29 (owner's list). Deep, saturated LED colours: no
+    // black, no pastels, at most three, whites are RGB whites (W stays 0).
+    // Each reuses an effect list the entries above already carry; the effect
+    // names are WledEffectsCatalog's. "Winter Sunset" stands in for the
+    // planned "Northern Lights", a name Nature & Outdoors and Seasonal Vibes
+    // already use.
+    NamedPalette(
+      id: 'xmas_frozenlake',
+      name: 'Frozen Lake',
+      description: 'Deep blue, ice blue and white',
+      colors: [Color(0xFF0050FF), Color(0xFF00C8FF), Color(0xFFFFFFFF)],
+      suggestedEffects: [43, 2, 0], // Rain, Breathe, Solid (as Snowman)
+    ),
+    NamedPalette(
+      id: 'xmas_redgold',
+      name: 'Red & Gold',
+      description: 'Deep red and warm gold',
+      colors: [Color(0xFFFF0000), Color(0xFFFF7800)],
+      suggestedEffects: [12, 41, 0], // Fade, Lighthouse, Solid (as Nutcracker)
+    ),
+    NamedPalette(
+      id: 'xmas_evergreengold',
+      name: 'Evergreen & Gold',
+      description: 'Evergreen and warm gold',
+      colors: [Color(0xFF00C800), Color(0xFFFF7800)],
+      suggestedEffects: [12, 41, 0], // Fade, Lighthouse, Solid (as Nutcracker)
+    ),
+    NamedPalette(
+      id: 'xmas_wintersunset',
+      name: 'Winter Sunset',
+      description: 'Orange, magenta and violet dusk',
+      colors: [Color(0xFFFF3C00), Color(0xFFFF0078), Color(0xFF6400FF)],
+      suggestedEffects: [2, 43, 0], // Breathe, Rain, Solid (as Gold Bells)
+    ),
+    NamedPalette(
+      id: 'xmas_sugarplum',
+      name: 'Sugar Plum',
+      description: 'Violet and magenta',
+      colors: [Color(0xFF9600FF), Color(0xFFFF0078)],
+      suggestedEffects: [2, 43, 0], // Breathe, Rain, Solid (as Gold Bells)
+    ),
+    NamedPalette(
+      id: 'xmas_gingerbread',
+      name: 'Gingerbread',
+      description: 'Warm orange and amber spice',
+      colors: [Color(0xFFFF3C00), Color(0xFFFF8200), Color(0xFFFFB450)],
+      suggestedEffects: [2, 43, 0], // Breathe, Rain, Solid (as Gold Bells)
+    ),
+    NamedPalette(
+      id: 'xmas_silentnight',
+      name: 'Silent Night',
+      description: 'Midnight blue, violet and starlight',
+      colors: [Color(0xFF0014C8), Color(0xFF5A00FF), Color(0xFFC8D2FF)],
+      suggestedEffects: [43, 2, 0], // Rain, Breathe, Solid (as Snowman)
+    ),
+    NamedPalette(
+      id: 'xmas_mistletoe',
+      name: 'Mistletoe',
+      description: 'Green with a berry pink',
+      colors: [Color(0xFF00C828), Color(0xFFFF1478)],
+      suggestedEffects: [12, 41, 0], // Fade, Lighthouse, Solid (as Candy Cane)
+    ),
+    NamedPalette(
+      id: 'xmas_starofbethlehem',
+      name: 'Star of Bethlehem',
+      description: 'Night blue with a gold star',
+      colors: [Color(0xFF0028FF), Color(0xFFFF7800)],
+      suggestedEffects: [43, 87, 0], // Rain, Glitter, Solid (as Silver Tinsel)
+    ),
+    NamedPalette(
+      id: 'xmas_icefire',
+      name: 'Ice Fire',
+      description: 'Red and ice blue',
+      colors: [Color(0xFFFF0000), Color(0xFF00A0FF)],
+      suggestedEffects: [12, 41, 0], // Fade, Lighthouse, Solid (as Candy Cane)
+    ),
   ];
 
   // ==================== HALLOWEEN ====================
