@@ -75,8 +75,30 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         // Remove EVERY sport that shares this display name. A college name maps
         // to both a football and a basketball slug, and leaving one behind would
         // reproduce the exact orphan this change exists to remove.
+        //
+        // Read before the first await: this State's `ref` is not safe to use
+        // once the screen may have gone. Guarded on its own, so a failure to
+        // reach the Game Day notifier can never stop the removal below.
+        GameDayAutopilotNotifier? gameDay;
+        try {
+          gameDay = ref.read(gameDayAutopilotNotifierProvider.notifier);
+        } catch (e) {
+          debugPrint('[EditProfile] Game Day notifier unavailable — the '
+              "removed team's calendar rows are not cleared here: $e");
+        }
         for (final e in slugEntry) {
           await svc.removeTeam(uid: uid, teamSlug: e.key, teamName: teamName);
+        }
+        // The team's upcoming Game Day nights go with it — the same clear the
+        // Game Day screen's Remove runs. Every slug in ONE call, after all of
+        // them are gone, so a name two sports share can be attributed. Not
+        // awaited: the removal above is complete without it, and the clear
+        // reports its own failures.
+        if (gameDay != null) {
+          unawaited(gameDay.clearUpcomingEntriesForRemovedTeam(
+            teamSlugs: [for (final e in slugEntry) e.key],
+            teamName: teamName,
+          ));
         }
       }
       if (mounted) setState(() => _sportsTeams = _sportsTeams.where((t) => t != teamName).toList());

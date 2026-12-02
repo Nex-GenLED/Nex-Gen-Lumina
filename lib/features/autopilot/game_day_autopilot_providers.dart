@@ -18,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app_providers.dart';
 import '../../models/roofline_segment.dart';
+import '../../services/error_sink.dart';
 import '../game_day/game_day_design_write.dart';
 import '../game_day/game_day_server_status_provider.dart'
     show gameDayServerStatusProvider, gameDayServerStatusSyncProvider;
@@ -658,6 +659,133 @@ bool shouldClearGameDayEntry({
   return true;
 }
 
+/// Letters and digits only, lower-cased — the comparison Edit Profile uses to
+/// tie a display name to a catalogue team.
+String _normalizedTeamName(String name) =>
+    name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+/// PURE. Which upcoming Game Day rows belong to a team that was just removed.
+///
+/// HOW A ROW IS TIED TO ITS TEAM. Same reading as `gameDayEntryTeamSlug`
+/// (served_game_day.dart): a `gd_<slug>` entry id is honoured first, and
+/// otherwise the team is the name at the front of the row's own note
+/// (`<team name> vs|@ <opponent> — Game Day autopilot`), which the writer
+/// takes from the config's `teamName`. So a row is cleared when its id names a
+/// removed slug, or its note names the removed team.
+///
+/// Only rows [shouldClearGameDayEntry] would clear are considered: autopilot
+/// rows tagged `game_day`, dated today or later. Past rows are history and
+/// stay; a customer's own entry, a holiday, a Neighborhood Sync row and an
+/// edited Game Day row (type user) are never touched.
+///
+/// TWO CASES ARE LEFT ALONE, counted in `leftUnattributed`:
+///   * A NAME TWO TEAMS SHARE. A college name is one display name over a
+///     football slug and a basketball slug, and the note carries the name
+///     only. If a team that is NOT being removed is enabled under the same
+///     name, the row may be that team's, so it stays. [knownConfigs] null
+///     (the team list has not loaded) falls back to the catalogue: a name any
+///     other catalogue team shares is treated as shared.
+///   * A ROW WHOSE NOTE NAMES NO TEAM. It is cleared only when no other team
+///     has an enabled Game Day doc — then every upcoming Game Day row can only
+///     have been the removed team's. With the team list not loaded, it stays.
+///
+/// [knownConfigs] may still include the removed team (the stream lags the
+/// delete); [removedSlugs] are excluded here, so the caller need not filter.
+@visibleForTesting
+({List<({String dateKey, String entryId})> toRemove, int leftUnattributed})
+    gameDayRowsForRemovedTeam({
+  required Iterable<CalendarEntry> entries,
+  required Set<String> removedSlugs,
+  required Set<String> removedTeamNames,
+  required List<GameDayAutopilotConfig>? knownConfigs,
+  required DateTime todayStart,
+}) {
+  final names = removedTeamNames
+      .map(_normalizedTeamName)
+      .where((n) => n.isNotEmpty)
+      .toSet();
+  final otherEnabled = knownConfigs
+      ?.where((c) => c.enabled && !removedSlugs.contains(c.teamSlug))
+      .toList();
+  final nameShared = otherEnabled != null
+      ? otherEnabled.any((c) => names.contains(_normalizedTeamName(c.teamName)))
+      : kTeamColors.entries.any((e) =>
+          !removedSlugs.contains(e.key) &&
+          names.contains(_normalizedTeamName(e.value.teamName)));
+  final anotherTeamMayBeEnabled = otherEnabled == null || otherEnabled.isNotEmpty;
+
+  final toRemove = <({String dateKey, String entryId})>[];
+  var leftUnattributed = 0;
+  for (final entry in entries) {
+    if (!shouldClearGameDayEntry(
+        dateKey: entry.dateKey, entry: entry, todayStart: todayStart)) {
+      continue;
+    }
+    final id = entry.entryId;
+    if (id.startsWith('gd_') && id.length > 3) {
+      if (removedSlugs.contains(id.substring(3))) {
+        toRemove.add((dateKey: entry.dateKey, entryId: id));
+      }
+      continue;
+    }
+    final rowTeam = entry.gameDayTeamName;
+    if (rowTeam == null) {
+      if (anotherTeamMayBeEnabled) {
+        leftUnattributed++;
+      } else {
+        toRemove.add((dateKey: entry.dateKey, entryId: id));
+      }
+      continue;
+    }
+    if (!names.contains(_normalizedTeamName(rowTeam))) continue;
+    if (nameShared) {
+      leftUnattributed++;
+      continue;
+    }
+    toRemove.add((dateKey: entry.dateKey, entryId: id));
+  }
+  return (toRemove: toRemove, leftUnattributed: leftUnattributed);
+}
+
+/// What [GameDayAutopilotNotifier.clearUpcomingEntriesForRemovedTeam] did.
+enum GameDayRemovalClearOutcome {
+  /// The calendar had not been read from Firestore (still loading, the read
+  /// failed, or signed out). Nothing was looked at and nothing was written.
+  skippedNotLoaded,
+
+  /// The calendar was loaded and held no row to clear. Nothing was written.
+  nothingToClear,
+
+  /// Every row picked was removed and saved.
+  cleared,
+
+  /// At least one row could not be removed or saved, or the clear threw.
+  /// Reported through the error sink; the team removal itself is unaffected.
+  failed,
+}
+
+@immutable
+class GameDayRemovalClear {
+  const GameDayRemovalClear(
+    this.outcome, {
+    this.removed = 0,
+    this.leftUnattributed = 0,
+  });
+
+  final GameDayRemovalClearOutcome outcome;
+
+  /// Rows removed and saved.
+  final int removed;
+
+  /// Upcoming Game Day rows left in place because they could not be tied to
+  /// the removed team alone — see [gameDayRowsForRemovedTeam].
+  final int leftUnattributed;
+
+  @override
+  String toString() => 'GameDayRemovalClear(${outcome.name}, '
+      'removed=$removed, leftUnattributed=$leftUnattributed)';
+}
+
 /// +114 — how long Game Day evaluation waits for `gameday_server` at launch.
 const Duration kServedStatusLaunchWait = Duration(minutes: 3);
 
@@ -1139,11 +1267,16 @@ class GameDayAutopilotNotifier extends Notifier<Map<String, AutopilotSession>> {
   /// Remove a team entirely from the user's Game Day: strips it from the
   /// profile's `sports_team_priority` / `sports_teams` arrays (the source
   /// of truth for My Teams) and deletes the matching game_day_autopilot
-  /// subcollection doc. Cancels any live session.
+  /// subcollection doc. Cancels any live session, then clears the team's
+  /// upcoming Game Day calendar rows
+  /// ([clearUpcomingEntriesForRemovedTeam]).
   ///
   /// Throws [StateError] if the user is not authenticated. Profile writes
   /// propagate errors; subcollection cleanup and session cancel are best-
-  /// effort and logged only.
+  /// effort and logged only. The calendar clear is started last and NOT
+  /// awaited: the removal is complete without it, and a calendar save has no
+  /// timeout of its own, so a slow or failing clear must not hold up the
+  /// caller's "removed" confirmation.
   Future<void> removeTeam({
     required String teamSlug,
     required String teamName,
@@ -1172,6 +1305,147 @@ class GameDayAutopilotNotifier extends Notifier<Map<String, AutopilotSession>> {
       debugPrint('[GameDayAutopilot] Failed to cancel session $teamSlug: $e');
     }
     state = Map.from(state)..remove(teamSlug);
+
+    final clear = clearUpcomingEntriesForRemovedTeam(
+      teamSlugs: [teamSlug],
+      teamName: teamName,
+    );
+    debugLastRemovalClear = clear;
+    unawaited(clear);
+  }
+
+  /// The calendar clear the most recent [removeTeam] started. Tests await it;
+  /// nothing in the app reads it.
+  @visibleForTesting
+  Future<GameDayRemovalClear>? debugLastRemovalClear;
+
+  /// Remove the upcoming Game Day calendar rows of a team that was just
+  /// removed, so a night the customer no longer follows cannot be armed.
+  ///
+  /// THE GAP THIS CLOSES. Removing a team stripped the profile arrays and
+  /// deleted the team doc, and never touched `calendar_entries`. The generator
+  /// only clears Game Day rows when it runs, and it runs for ENABLED team
+  /// docs on a weekly gate — so the removed team's upcoming rows stayed on the
+  /// calendar and the lease gate could still arm them.
+  ///
+  /// Each row goes through [CalendarScheduleNotifier.removeEntryById], the
+  /// path a single-entry delete uses: it releases (or re-derives) the night's
+  /// lease, so no timer row is left on the controller for a deleted night, and
+  /// its save rebuilds the `calendar_entry_scope` and `calendar_entry_payload`
+  /// sidecars in full, so the removed keys leave those too.
+  ///
+  /// [teamSlugs] is every slug removed in this gesture. Edit Profile removes
+  /// each sport that shares a display name; passing them together is what
+  /// lets a shared name be attributed (see [gameDayRowsForRemovedTeam]).
+  ///
+  /// Guards:
+  ///   * acts only once the calendar has been READ from Firestore. A save
+  ///     writes the whole in-memory set, so clearing from a calendar that
+  ///     failed to load would replace the stored one with the holiday seed;
+  ///   * writes only when a row is actually removed;
+  ///   * never throws. A failure is reported through the error sink
+  ///     ([errorReporterProvider]) and returned as
+  ///     [GameDayRemovalClearOutcome.failed].
+  ///
+  /// Everything it needs is read from `ref` before the first await, so it is
+  /// safe to leave running after the caller has gone.
+  Future<GameDayRemovalClear> clearUpcomingEntriesForRemovedTeam({
+    required Iterable<String> teamSlugs,
+    required String teamName,
+  }) async {
+    const context = 'removeTeam/clearGameDayEntries';
+    final slugs = teamSlugs.toSet();
+    ErrorReporter? reportOrNull;
+    var removed = 0;
+    var leftUnattributed = 0;
+    try {
+      final report = ref.read(errorReporterProvider);
+      reportOrNull = report;
+      final calendar = ref.read(calendarScheduleProvider.notifier);
+      if (!calendar.loadedFromFirestore) {
+        debugPrint('[GameDayAutopilot] removal clear skipped for '
+            '${slugs.join(", ")} — the calendar has not loaded; nothing '
+            'written');
+        return const GameDayRemovalClear(
+            GameDayRemovalClearOutcome.skippedNotLoaded);
+      }
+      final entries = ref.read(calendarScheduleProvider);
+      final configs = ref.read(gameDayAutopilotConfigsProvider).valueOrNull;
+
+      final now = DateTime.now();
+      final picked = gameDayRowsForRemovedTeam(
+        entries: entries.allEntries,
+        removedSlugs: slugs,
+        removedTeamNames: {
+          teamName,
+          for (final slug in slugs) kTeamColors[slug]?.teamName ?? '',
+          for (final c in configs ?? const <GameDayAutopilotConfig>[])
+            if (slugs.contains(c.teamSlug)) c.teamName,
+        },
+        knownConfigs: configs,
+        todayStart: DateTime(now.year, now.month, now.day),
+      );
+      leftUnattributed = picked.leftUnattributed;
+      if (leftUnattributed > 0) {
+        debugPrint('[GameDayAutopilot] removal clear left $leftUnattributed '
+            'upcoming Game Day row(s) in place for ${slugs.join(", ")} — '
+            'they could not be tied to the removed team alone');
+      }
+      if (picked.toRemove.isEmpty) {
+        return GameDayRemovalClear(GameDayRemovalClearOutcome.nothingToClear,
+            leftUnattributed: leftUnattributed);
+      }
+
+      // A release can write the controller's timer table once per leased
+      // night. Hold the poller off for the run, as the generator's own clear
+      // does; best-effort, because the clear matters more than the pause.
+      WledNotifier? poller;
+      try {
+        final notifier = ref.read(wledStateProvider.notifier);
+        notifier.pausePolling();
+        poller = notifier;
+      } catch (e) {
+        debugPrint('[GameDayAutopilot] removal clear: poller not paused — $e');
+      }
+      final unsaved = <String>[];
+      try {
+        for (final row in picked.toRemove) {
+          if (await calendar.removeEntryById(row.dateKey, row.entryId)) {
+            removed++;
+          } else {
+            unsaved.add(row.dateKey);
+          }
+        }
+      } finally {
+        poller?.resumePolling();
+      }
+
+      if (unsaved.isNotEmpty) {
+        final error = StateError('Game Day rows for removed team '
+            '${slugs.join(", ")} could not be saved as removed on '
+            '${unsaved.join(", ")} ($removed of ${picked.toRemove.length} '
+            'cleared)');
+        debugPrint('[GameDayAutopilot] removal clear FAILED: $error');
+        await report(error: error, stack: StackTrace.current, context: context);
+        return GameDayRemovalClear(GameDayRemovalClearOutcome.failed,
+            removed: removed, leftUnattributed: leftUnattributed);
+      }
+      debugPrint('[GameDayAutopilot] removal clear: $removed upcoming Game '
+          'Day row(s) removed for ${slugs.join(", ")}');
+      return GameDayRemovalClear(GameDayRemovalClearOutcome.cleared,
+          removed: removed, leftUnattributed: leftUnattributed);
+    } catch (e, st) {
+      debugPrint('[GameDayAutopilot] removal clear FAILED for '
+          '${slugs.join(", ")}: $e');
+      try {
+        await reportOrNull?.call(error: e, stack: st, context: context);
+      } catch (_) {
+        // The sink never throws; a recorder in a test might. Either way the
+        // removal that started this is already done.
+      }
+      return GameDayRemovalClear(GameDayRemovalClearOutcome.failed,
+          removed: removed, leftUnattributed: leftUnattributed);
+    }
   }
 
   /// Fire-and-forget calendar population after a team toggle. Always runs
