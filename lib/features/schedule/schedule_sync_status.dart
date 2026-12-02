@@ -144,8 +144,20 @@ class ScheduleSyncStatus {
   }
 
   /// The Firestore mirror body: the same facts plus a server stamp.
+  ///
+  /// The mirror is written with `set(merge: true)`, which keeps every
+  /// sub-field of the stored map that this body does not name. [toJson] leaves
+  /// `message` out when there is none, so a status with no message (every
+  /// `synced` one) left the previous outcome's sentence in the document for
+  /// good. A null message is therefore written as a delete sentinel here, and
+  /// only here: the local copy goes through [toJson] and is stored whole.
+  ///
+  /// `message` is the record's only optional field. `state`, `at`,
+  /// `unconverged_preset_ids` (an array, replaced whole, `[]` included),
+  /// `schedule_count` and `mirrored_at` are named on every write.
   Map<String, dynamic> toMirror() => {
         ...toJson(),
+        if (message == null) 'message': FieldValue.delete(),
         'at': Timestamp.fromDate(at.toUtc()),
         'mirrored_at': FieldValue.serverTimestamp(),
       };
