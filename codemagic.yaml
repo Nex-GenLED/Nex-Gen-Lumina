@@ -35,8 +35,8 @@ workflows:
       # teardown. 3.47.9 is the SDK build 123 shipped on. Move this pin only after
       # gating on the new SDK (docs/BUILD_LEDGER.md convention 5).
       flutter: 3.47.9
-      xcode: latest
-      cocoapods: default
+      xcode: 26.6
+      cocoapods: 1.16.2
       groups:
         - ios-workflow
       vars:
