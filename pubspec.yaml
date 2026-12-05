@@ -133,11 +133,17 @@ flutter:
         - asset: assets/google_fonts/JetBrainsMono-Bold.ttf
           weight: 700
 
+# Launcher-icon sources are composed from assets/images/nexgen_logo.png: the NG mark
+# only (no wordmark), on NexGenPalette.matteBlack #07091A. assets/launcher_icon/ is
+# not in the asset list above, so these files are not bundled into the app.
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: assets/images/nexgen_logo.png
+  image_path: assets/launcher_icon/icon_1024.png
   remove_alpha_ios: true
+  min_sdk_android: 24
+  adaptive_icon_background: "#07091A"
+  adaptive_icon_foreground: assets/launcher_icon/adaptive_foreground.png
 
 flutter_native_splash:
   color: "#121212"

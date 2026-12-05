@@ -1,8 +1,9 @@
 // Store window item 6, group 2: golf majors and trophies become descriptive
-// names (App Review 5.2). Display names and descriptions only: folder and
-// palette ids are unchanged. Hidden search keywords such as "masters" and
-// "augusta" stay, so search still finds the folders. "Augusta Golf" is the
-// owner's decision for the former Masters folder (on the attorney list).
+// names (App Review 5.2). Folder and palette ids are unchanged. Since the
+// store-hygiene pass (2026-12-05) the hidden search keywords carry no event or
+// trophy marks either ("masters", "ryder", "pga", "claret jug", "wanamaker",
+// "green jacket", "amen corner" are gone); place names stay. "Augusta Golf" is
+// the owner's decision for the former Masters folder (on the attorney list).
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexgen_command/features/wled/golf_library_builder.dart';
@@ -42,12 +43,15 @@ void main() {
     }
   });
 
-  test('hidden keywords still find the renamed themes, never displayed', () async {
-    expect(GolfLibraryBuilder.searchGolfThemes('masters').map((n) => n.name),
-        contains('Clubhouse Green'));
+  test('event marks are no longer search keywords; generic ones find the themes', () async {
+    for (final mark in const ['masters', 'ryder', 'pga', 'usga', 'wanamaker', 'claret']) {
+      expect(GolfLibraryBuilder.searchGolfThemes(mark), isEmpty, reason: mark);
+    }
     final r = await PatternRepository().searchLibrary('masters');
-    expect(r.palettes.map((n) => n.name), contains('Clubhouse Green'));
-    expect(r.palettes.map((n) => n.name).where((n) => n.contains('Masters')),
-        isEmpty);
+    expect(r.palettes.where((n) => n.id.startsWith('golf_')), isEmpty);
+    expect(GolfLibraryBuilder.searchGolfThemes('clubhouse').map((n) => n.name),
+        contains('Clubhouse Green'));
+    expect(GolfLibraryBuilder.searchGolfThemes('match play').map((n) => n.name),
+        contains('Match Play Gold & Navy'));
   });
 }

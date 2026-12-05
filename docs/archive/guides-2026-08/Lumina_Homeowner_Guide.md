@@ -885,7 +885,7 @@ No. Your lights are a permanent, professionally installed system. For any change
 
 <div class="faqq">How do I reconnect the controller after changing my Wi-Fi password?</div>
 
-The controller needs the new credentials. If you're comfortable doing it yourself: connect to the controller's own Wi-Fi access point (named **Lumina-XXXX**) and update its Wi-Fi settings. Otherwise your installer can do it in a couple of minutes.
+The controller needs the new credentials. If you're comfortable doing it yourself: connect to the controller's own setup Wi-Fi network and update its Wi-Fi settings. Otherwise your installer can do it in a couple of minutes.
 
 <div class="faqq">Should I change anything in Hardware Configuration?</div>
 

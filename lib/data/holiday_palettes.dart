@@ -23,7 +23,6 @@ class HolidayPalettes {
     NamedPalette(
       id: 'xmas_grinch',
       name: 'Grumpy Green Guy',
-      searchAliases: ['The Grinch'],
       description: 'Shades of green with a hint of red',
       colors: [Color(0xFF00FF00), Color(0xFF228B22), Color(0xFFFF0000)],
       suggestedEffects: [2, 41, 0], // Breathe, Lighthouse, Solid

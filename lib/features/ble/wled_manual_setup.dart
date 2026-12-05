@@ -302,7 +302,7 @@ class _WledManualSetupState extends ConsumerState<WledManualSetup> {
           _buildInstructionCard(
             '1',
             'Connect to Controller AP',
-            'Power on your controller and connect to the "Lumina-XXXX" WiFi network from your device settings.',
+            "Power on your controller and connect to the controller's own setup Wi-Fi network from your device settings.",
           ),
           const SizedBox(height: 16),
 

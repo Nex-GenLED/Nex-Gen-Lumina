@@ -126,18 +126,15 @@ class _LuminaNavButtonState extends State<LuminaNavButton>
                   mainAxisAlignment: MainAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // Microphone while listening, otherwise the assistant
+                    // glyph (a built-in icon; no bundled raster).
                     if (widget.isListening)
                       const Icon(Icons.mic, color: NexGenPalette.cyan, size: 32)
                     else
-                      Image.asset(
-                        'assets/images/Gemini_Generated_Image_n4fr1en4fr1en4fr.png',
-                        height: 32.0,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.auto_awesome_rounded,
-                          color: NexGenPalette.cyan,
-                          size: 32,
-                        ),
+                      const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: NexGenPalette.cyan,
+                        size: 32,
                       ),
                     const SizedBox(height: 4),
                     // +120 large-text slice: the button is a fixed 84 pt
