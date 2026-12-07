@@ -33,6 +33,9 @@ const String kBridgeName = '$kProductShortName Bridge';
 /// The identifier and the colour value are unchanged.
 const String kBrandBlueName = 'Nex-Gen Blue';
 
+/// Square brand tile for the centre navigation button (bundled asset).
+const String kBrandButtonAsset = 'assets/images/beyond_button.png';
+
 /// The product's previous name. Only for alias matching and migration copy;
 /// never show it as the current name.
 const String kLegacyProductName = 'Lumina';

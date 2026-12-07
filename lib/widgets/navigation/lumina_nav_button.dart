@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/theme.dart';
+import 'package:nexgen_command/widgets/navigation/brand_button_tile.dart';
 
 /// Enhanced center dock button for Lumina with:
 /// - Quick tap: opens sheet in compact mode
@@ -130,15 +131,9 @@ class _LuminaNavButtonState extends State<LuminaNavButton>
                     if (widget.isListening)
                       const Icon(Icons.mic, color: NexGenPalette.cyan, size: 32)
                     else
-                      Image.asset(
-                        'assets/images/Gemini_Generated_Image_n4fr1en4fr1en4fr.png',
-                        height: 32.0,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.auto_awesome_rounded,
-                          color: NexGenPalette.cyan,
-                          size: 32,
-                        ),
+                      const BrandButtonTile(
+                        size: 32,
+                        fallbackColor: NexGenPalette.cyan,
                       ),
                     const SizedBox(height: 4),
                     // +120 large-text slice: the button is a fixed 84 pt

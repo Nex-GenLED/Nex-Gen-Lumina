@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/theme.dart';
+import 'package:nexgen_command/widgets/navigation/brand_button_tile.dart';
 
 /// Center dock item with Lumina branding and glow effect
 /// Supports long-press for voice input activation
@@ -55,16 +56,11 @@ class DockCenter extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Show microphone icon when listening, otherwise show Lumina logo
+                // Microphone while listening, otherwise the brand tile.
                 if (isListening)
                   Icon(Icons.mic, color: NexGenPalette.cyan, size: 32)
                 else
-                  Image.asset(
-                    'assets/images/Gemini_Generated_Image_n4fr1en4fr1en4fr.png',
-                    height: 32.0,
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) => Icon(Icons.auto_awesome_rounded, color: selected, size: 32),
-                  ),
+                  BrandButtonTile(size: 32, fallbackColor: selected),
                 const SizedBox(height: 4),
                 Text(
                   isListening ? 'Listening...' : kProductShortName,

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Adaptive launcher icon background: the dark field at the corners of
+         the icon art (assets/launcher_icon/icon_1024.png). -->
+    <color name="ic_launcher_background">#0A0F20</color>
+</resources>

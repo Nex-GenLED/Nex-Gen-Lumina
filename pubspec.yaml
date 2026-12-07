@@ -133,11 +133,17 @@ flutter:
         - asset: assets/google_fonts/JetBrainsMono-Bold.ttf
           weight: 700
 
+# Launcher-icon sources live in assets/launcher_icon/, which is deliberately
+# NOT in the flutter: assets: list above, so they stay in the repo but are
+# never bundled into the app.
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: assets/images/nexgen_logo.png
+  image_path: assets/launcher_icon/icon_1024.png
   remove_alpha_ios: true
+  min_sdk_android: 24
+  adaptive_icon_background: "#0A0F20"
+  adaptive_icon_foreground: assets/launcher_icon/adaptive_foreground.png
 
 flutter_native_splash:
   color: "#121212"
