@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:nexgen_command/features/demo/demo_wled_repository.dart';
+import 'package:nexgen_command/features/site/add_controller_entry.dart';
 import 'package:nexgen_command/features/site/controllers_providers.dart';
 import 'package:nexgen_command/features/wled/wled_providers.dart';
 import 'package:nexgen_command/features/site/controller_choice_prompt.dart';
@@ -9,7 +9,6 @@ import 'package:nexgen_command/features/site/controller_selection.dart';
 import 'package:nexgen_command/features/site/site_models.dart';
 import 'package:nexgen_command/features/site/user_profile_providers.dart';
 import 'package:nexgen_command/models/controller_type.dart';
-import 'package:nexgen_command/nav.dart';
 import 'package:nexgen_command/services/wled_config_pusher.dart';
 import 'package:nexgen_command/theme.dart';
 import 'package:nexgen_command/widgets/glass_app_bar.dart';
@@ -25,7 +24,7 @@ class ManageControllersPage extends ConsumerWidget {
       // No manual lift: the shell injects the dock height into
       // MediaQuery.viewPadding, and Scaffold places its FAB above that.
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push(AppRoutes.wifiConnect),
+        onPressed: () => handleAddControllerTap(context, ref),
         icon: const Icon(Icons.add, color: Colors.black),
         label: const Text('Add Controller'),
       ),
@@ -34,7 +33,7 @@ class ManageControllersPage extends ConsumerWidget {
         child: asyncList.when(
           data: (items) {
             if (items.isEmpty) {
-              return _EmptyManageState(onAdd: () => context.push(AppRoutes.wifiConnect));
+              return _EmptyManageState(onAdd: () => handleAddControllerTap(context, ref));
             }
             return ListView.separated(
               itemCount: items.length,

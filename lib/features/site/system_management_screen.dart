@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexgen_command/features/site/add_controller_entry.dart';
 import 'package:nexgen_command/features/site/controllers_providers.dart';
 import 'package:nexgen_command/features/site/controller_choice_prompt.dart';
 import 'package:nexgen_command/features/site/controller_selection.dart';
@@ -68,7 +69,7 @@ class _MyControllersTab extends ConsumerWidget {
       child: asyncControllers.when(
         data: (items) {
           if (items.isEmpty) {
-            return _EmptyControllersState(onAdd: () => context.push(AppRoutes.wifiConnect));
+            return _EmptyControllersState(onAdd: () => handleAddControllerTap(context, ref));
           }
           return Column(children: [
             // Header with Add Controller button
@@ -81,7 +82,7 @@ class _MyControllersTab extends ConsumerWidget {
               ),
               const SizedBox(width: 12),
               FilledButton.icon(
-                onPressed: () => context.push(AppRoutes.wifiConnect),
+                onPressed: () => handleAddControllerTap(context, ref),
                 icon: const Icon(Icons.add, color: Colors.black),
                 label: const Text('Add Controller'),
               ),
