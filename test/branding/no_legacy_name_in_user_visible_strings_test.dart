@@ -878,20 +878,6 @@ const List<Allowed> kAllowlist = <Allowed>[
   ),
 
   // -- Controller / bridge hardware names ---------------------------------
-  Allowed.token(
-    'lib/features/ble/wled_manual_setup.dart',
-    'Lumina-XXXX',
-    'The setup Wi-Fi network name a controller really broadcasts '
-        '("Lumina-XXXX"). Firmware-defined, so the help line must show it '
-        'as is. This copy is owned by another branch.',
-  ),
-  Allowed.token(
-    'lib/features/site/help_center_screen.dart',
-    'Lumina-XXXX',
-    'The controller access-point name ("Lumina-XXXX") quoted in a help '
-        'answer. Firmware-defined network name; copy owned by another '
-        'branch.',
-  ),
   Allowed.exact(
     'lib/services/bridge_discovery_service.dart',
     'Lumina-MOCK',
