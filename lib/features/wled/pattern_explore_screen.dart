@@ -187,7 +187,11 @@ class _ExplorePatternsScreenState extends ConsumerState<ExplorePatternsScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              pagePadding(child: const ChannelSelectorBar()),
+              pagePadding(
+                child: const ChannelSelectorBar(
+                  powerLayout: ChannelPowerLayout.sheet,
+                ),
+              ),
               const SizedBox(height: 8),
               // Conditional rendering based on search state
               if (_isSearching)

@@ -69,7 +69,9 @@ Future<void> _pumpExpanded(WidgetTester tester, ProviderContainer c) async {
 
   // Guard against a vacuous pass: if the chips or the power states are missing,
   // "0 icons" would look like a UI regression when it is really a broken setup.
-  expect(find.text('Channel 2'), findsOneWidget,
+  // Twice: once on its selection chip, once on its own on/off chip (the
+  // power control is no longer a glyph inside the selection chip).
+  expect(find.text('Channel 2'), findsNWidgets(2),
       reason: 'chips must be rendered before asserting on their affordances');
   expect(c.read(channelPowerStatesProvider).valueOrNull, isNotNull,
       reason: 'power states must be resolved or these pins prove nothing');

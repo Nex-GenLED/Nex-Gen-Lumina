@@ -55,6 +55,7 @@ import 'package:nexgen_command/features/game_day/served_game_day.dart'
     show gameDayRunTagProvider;
 import 'package:nexgen_command/shared/house_power.dart';
 import 'package:nexgen_command/shared/explicit_selection.dart';
+import 'package:nexgen_command/shared/messages/lumina_messenger.dart';
 import 'package:nexgen_command/shared/write_result.dart';
 import 'package:nexgen_command/models/usage_analytics_models.dart'
     show FavoritePattern, SmartSuggestion, SuggestionType;
@@ -172,24 +173,12 @@ class _WledDashboardPageState extends ConsumerState<WledDashboardPage> {
     if (name == null || name.isEmpty || !mounted || !context.mounted) return;
 
     // The saving state: this bar, and the Save As Custom Pattern button's
-    // own spinner. Both clear when the save ends, saved or not.
+    // own spinner. Both clear when the save ends, saved or not: the bar is
+    // an in-progress message, taken down by `saving.done()` the moment the
+    // save returns or throws, never by a timer.
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _savingCustom = true);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-        content: Row(children: [
-          SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-          ),
-          SizedBox(width: 12),
-          Text('Saving…'),
-        ]),
-        // Longer than the save can take; it is closed as soon as it ends.
-        duration: Duration(minutes: 2),
-      ));
+    final saving = LuminaMessages.progressOn(messenger, 'Saving…');
 
     // #84 guards: try/catch around the await (mirrors _showSavePatternDialog
     // — without this an uncaught async exception SIGABRTs on iOS release);
@@ -201,7 +190,6 @@ class _WledDashboardPageState extends ConsumerState<WledDashboardPage> {
       designId = await ref.read(saveCurrentAsDesignProvider)(name);
     } catch (e) {
       debugPrint('saveCurrentAsDesignProvider threw: $e');
-      messenger.hideCurrentSnackBar();
       if (mounted) {
         // Build 132: a save that could not read the lights' current look
         // saves nothing and says so in its own words.
@@ -211,9 +199,11 @@ class _WledDashboardPageState extends ConsumerState<WledDashboardPage> {
       }
       return;
     } finally {
+      // Runs before the failure message above is shown and before the
+      // success message below: the bar is gone when the save is.
+      saving?.done();
       if (mounted) setState(() => _savingCustom = false);
     }
-    messenger.hideCurrentSnackBar();
     if (designId != null && mounted) {
       ref.read(activePresetLabelProvider.notifier).setLabelWithFingerprint(name, ref.read(wledStateProvider));
       messenger.showSnackBar(

@@ -1624,7 +1624,9 @@ class _ColorwayEffectSelectorPageState
         const SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: ChannelSelectorBar(),
+            child: ChannelSelectorBar(
+              powerLayout: ChannelPowerLayout.sheet,
+            ),
           ),
         ),
 

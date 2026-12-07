@@ -112,7 +112,9 @@ class ThemeSelectionScreen extends ConsumerWidget {
               children: [
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  child: ChannelSelectorBar(),
+                  child: ChannelSelectorBar(
+                    powerLayout: ChannelPowerLayout.sheet,
+                  ),
                 ),
                 Expanded(
                   child: Padding(
