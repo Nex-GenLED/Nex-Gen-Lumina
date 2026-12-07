@@ -537,7 +537,9 @@ class _EditPatternScreenState extends ConsumerState<EditPatternScreen> {
             // Channel/Area selector for multi-segment devices
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: ChannelSelectorBar(),
+              child: ChannelSelectorBar(
+                powerLayout: ChannelPowerLayout.sheet,
+              ),
             ),
             // Pattern name
             _buildPatternNameField(),

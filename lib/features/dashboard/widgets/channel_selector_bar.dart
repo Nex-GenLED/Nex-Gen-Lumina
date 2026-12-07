@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show listEquals, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexgen_command/theme.dart';
+import 'package:nexgen_command/features/dashboard/widgets/channel_power_controls.dart';
 import 'package:nexgen_command/features/design/roofline_config_providers.dart';
 import 'package:nexgen_command/features/neighborhood/services/sync_event_background_persistence.dart';
 import 'package:nexgen_command/features/wled/wled_providers.dart';
@@ -20,6 +21,8 @@ import 'package:nexgen_command/features/wled/channel_power_payload.dart'
 // this file keep seeing it.
 export 'package:nexgen_command/features/wled/channel_power_payload.dart'
     show buildAllChannelsOnPayload;
+export 'package:nexgen_command/features/dashboard/widgets/channel_power_controls.dart'
+    show ChannelPowerLayout;
 
 /// Row 82 — true when a poll shows something that can change which channels
 /// are lit: master power, the effect, the colours or the preset. The chips'
@@ -46,8 +49,20 @@ bool channelPowerMayHaveChanged(WledStateModel? prev, WledStateModel next) {
 /// The selection is stored in [selectedChannelIdsProvider]:
 /// - `null` → all channels (default, unified control)
 /// - `Set<int>` → only those bus indices are targeted
+///
+/// **On/off.** Under the selection chips sit the per-channel on/off controls
+/// ([ChannelPowerSection]): large chips on Home, one "Channels" control that
+/// opens a sheet of switches on the pattern screens ([powerLayout]). They are
+/// separate from the selection chips, so a tap meant for one can no longer
+/// land on the other.
 class ChannelSelectorBar extends ConsumerStatefulWidget {
-  const ChannelSelectorBar({super.key});
+  const ChannelSelectorBar({
+    super.key,
+    this.powerLayout = ChannelPowerLayout.chips,
+  });
+
+  /// How the per-channel on/off controls are drawn. Home keeps the default.
+  final ChannelPowerLayout powerLayout;
 
   @override
   ConsumerState<ChannelSelectorBar> createState() => _ChannelSelectorBarState();
@@ -273,10 +288,6 @@ class _ChannelSelectorBarState extends ConsumerState<ChannelSelectorBar> {
   ) {
     final isAllMode = selectedIds == null;
 
-    // P1-43: live per-channel lit state for the per-chip power icons.
-    final powerStates =
-        ref.watch(channelPowerStatesProvider).valueOrNull ?? const <int, bool>{};
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
       child: Column(
@@ -302,7 +313,6 @@ class _ChannelSelectorBarState extends ConsumerState<ChannelSelectorBar> {
                 Builder(builder: (_) {
                   final isParticipating = participatingSet == null ||
                       participatingSet.contains(ch.id);
-                  final chOn = powerStates[ch.id];
                   return _buildChip(
                     label: zoneLabels[ch.id] ?? ch.name,
                     selected: isAllMode || selectedIds.contains(ch.id),
@@ -324,29 +334,6 @@ class _ChannelSelectorBarState extends ConsumerState<ChannelSelectorBar> {
                               participatingSet,
                             ),
                     channelColor: kChannelColors[ch.id % kChannelColors.length],
-                    channelOn: chOn,
-                    // #95 — POWER IS NEVER GATED ON PARTICIPATION.
-                    //
-                    // Participation scopes SHOWS ("not in my shows"); it is not
-                    // a claim that the channel is absent, and it must not remove
-                    // manual control of hardware the user owns. This callback
-                    // used to be null for a non-participating channel, and the
-                    // icon was hidden as well — so such a channel had NO
-                    // affordance at all.
-                    //
-                    // Harmless while those channels stayed lit. #89 made the
-                    // full partition interactive, so an unused channel now
-                    // correctly goes `{id, on:false}` — and a DARK channel with
-                    // no control reads as a channel that is GONE, recoverable
-                    // only by applying another design that targets it.
-                    onPowerTap: () async {
-                      final newOn = !(chOn ?? false);
-                      await ref
-                          .read(wledStateProvider.notifier)
-                          .setChannelPower(ch.id, newOn);
-                      // Refresh the chips from the device's new seg[] state.
-                      ref.invalidate(channelPowerStatesProvider);
-                    },
                   );
                 }),
             ],
@@ -358,6 +345,27 @@ class _ChannelSelectorBarState extends ConsumerState<ChannelSelectorBar> {
             const SizedBox(height: 8),
             _buildOverrideFooter(context),
           ],
+          // Per-channel ON/OFF (P1-43), as controls of their own.
+          //
+          // #95 — POWER IS NEVER GATED ON PARTICIPATION. Participation
+          // scopes SHOWS ("not in my shows"); it is not a claim that the
+          // channel is absent, and it must not remove manual control of
+          // hardware the user owns. Every channel the bar lists is handed
+          // over here, in the bar's order and under the bar's name for it; a
+          // dark channel with no control reads as a channel that is GONE.
+          const SizedBox(height: 12),
+          ChannelPowerSection(
+            layout: widget.powerLayout,
+            term: hasZoneNames ? 'Zones' : 'Channels',
+            onAllOn: _turnAllOnForSheet,
+            targets: [
+              for (final ch in channels)
+                ChannelPowerTarget(
+                  id: ch.id,
+                  name: zoneLabels[ch.id] ?? ch.name,
+                ),
+            ],
+          ),
           const SizedBox(height: 10),
           // Recovery affordance: from a partial-on state (e.g. "1 on, 2 off")
           // there was no way to get every channel back on — and a colour
@@ -377,7 +385,9 @@ class _ChannelSelectorBarState extends ConsumerState<ChannelSelectorBar> {
         onTap: _turnAllOn,
         borderRadius: BorderRadius.circular(10),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9),
+          constraints:
+              const BoxConstraints(minHeight: kChannelPowerMinTarget),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(
             color: NexGenPalette.cyan.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(10),
@@ -394,12 +404,15 @@ class _ChannelSelectorBarState extends ConsumerState<ChannelSelectorBar> {
                 color: NexGenPalette.cyan,
               ),
               const SizedBox(width: 8),
-              Text(
-                'All Channels On',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: NexGenPalette.cyan,
+              Flexible(
+                child: Text(
+                  'All Channels On',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: NexGenPalette.cyan,
+                  ),
                 ),
               ),
             ],
@@ -415,7 +428,7 @@ class _ChannelSelectorBarState extends ConsumerState<ChannelSelectorBar> {
   /// one `{id, on:true}` each, with no exclusion pass (row 23, see
   /// [buildAllChannelsOnPayload]). The result is reported instead of ignored,
   /// and the chips re-read the device.
-  Future<void> _turnAllOn() async {
+  Future<WriteResult> _turnAllOn() async {
     final container = ProviderScope.containerOf(context, listen: false);
     ref.read(selectedChannelIdsProvider.notifier).state = null;
     final ids = [
@@ -434,6 +447,15 @@ class _ChannelSelectorBarState extends ConsumerState<ChannelSelectorBar> {
       onFailure: "Couldn't turn every channel on — check your connection",
     );
     if (result.ok) container.invalidate(channelPowerStatesProvider);
+    return result;
+  }
+
+  /// The sheet's "All on": this bar's own "All Channels On", nothing else.
+  /// Null when it worked, else what the customer was told.
+  Future<String?> _turnAllOnForSheet() async {
+    if (!mounted) return kChannelPowerFailedMessage;
+    final result = await _turnAllOn();
+    return result.ok ? null : (result.message ?? kChannelPowerFailedMessage);
   }
 
   /// Footer shown while an explicit participation set is in force.
@@ -630,11 +652,6 @@ class _ChannelSelectorBarState extends ConsumerState<ChannelSelectorBar> {
     required VoidCallback? onTap,
     Color? channelColor,
     bool disabled = false,
-    // P1-43: per-channel power. When [channelOn] is non-null a power icon is
-    // rendered as a SEPARATE tap target ([onPowerTap]) — it never overloads the
-    // selection tap. Reflects live seg[] state (channelPowerStatesProvider).
-    bool? channelOn,
-    VoidCallback? onPowerTap,
   }) {
     // Non-participating chips render dimmed and are not SELECTABLE for design
     // targeting — participation is the outer gate and `effectiveChannelIdsProvider`
@@ -648,8 +665,9 @@ class _ChannelSelectorBarState extends ConsumerState<ChannelSelectorBar> {
     //     this channel is neither deleted nor absent — it is simply out of
     //     scope for shows. Dimming carries "out of scope" without claiming
     //     the channel is gone.
-    //   • the power icon renders regardless of [disabled] (see [onPowerTap]),
-    //     so every channel the device reports can always be woken by hand.
+    //   • the on/off control is drawn regardless of [disabled]: it is not in
+    //     this chip at all (see [ChannelPowerSection]), so every channel the
+    //     device reports can always be woken by hand.
     final effectiveColor = disabled
         ? Colors.white.withValues(alpha: 0.25)
         : (channelColor ?? NexGenPalette.cyan);
@@ -704,29 +722,9 @@ class _ChannelSelectorBarState extends ConsumerState<ChannelSelectorBar> {
                   // #95: never lineThrough — see the note in this method.
                 ),
               ),
-              // Per-channel power toggle (P1-43): a distinct tap target so the
-              // chip body still selects/filters. Lit = cyan, dark = dim.
-              //
-              // #95: NOT gated on [disabled]. The `&& !disabled` that used to be
-              // here is what left a dark, non-participating channel with no
-              // control of any kind — the release-blocking lockout.
-              if (channelOn != null && onPowerTap != null) ...[
-                const SizedBox(width: 8),
-                GestureDetector(
-                  onTap: onPowerTap,
-                  behavior: HitTestBehavior.opaque,
-                  child: Padding(
-                    padding: const EdgeInsets.all(2),
-                    child: Icon(
-                      Icons.power_settings_new,
-                      size: 14,
-                      color: channelOn
-                          ? NexGenPalette.cyan
-                          : Colors.white.withValues(alpha: 0.35),
-                    ),
-                  ),
-                ),
-              ],
+              // The on/off control used to sit here, as an 18 px glyph inside
+              // the chip. It is its own large control now, below the chips
+              // (see [ChannelPowerSection]); this chip only selects.
             ],
           ),
         ),
