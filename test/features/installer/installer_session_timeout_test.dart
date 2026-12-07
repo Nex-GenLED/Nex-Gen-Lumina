@@ -23,6 +23,7 @@ import 'package:nexgen_command/features/installer/installer_access_providers.dar
 import 'package:nexgen_command/features/installer/installer_providers.dart';
 import 'package:nexgen_command/features/installer/installer_session_guard.dart';
 import 'package:nexgen_command/shared/accessibility/text_scale_clamp.dart';
+import 'package:nexgen_command/shared/messages/lumina_messenger.dart';
 import 'package:nexgen_command/theme.dart';
 
 import '../../helpers/text_scale_harness.dart';
@@ -537,10 +538,18 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
 
       expect(c.read(installerModeActiveProvider), isFalse);
+      // Shown as an error, so the app's messenger gives it the 4-second
+      // error time and a Dismiss button (shared/messages/lumina_messenger.dart)
+      // rather than the 2 seconds a plain message gets.
+      final notice = find.text('Installer mode signed out after 30 minutes '
+          'with no activity. Enter your PIN to continue.');
+      expect(notice, findsOneWidget);
       expect(
-        find.text('Installer mode signed out after 30 minutes with no '
-            'activity. Enter your PIN to continue.'),
-        findsOneWidget,
+        tester
+            .widget<LuminaSnackBar>(
+                find.ancestor(of: notice, matching: find.byType(LuminaSnackBar)))
+            .kind,
+        LuminaMessageKind.error,
       );
 
       await _finish(tester, c);

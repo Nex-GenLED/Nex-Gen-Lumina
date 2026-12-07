@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexgen_command/app_router.dart';
 import 'package:nexgen_command/features/installer/installer_providers.dart';
+import 'package:nexgen_command/shared/messages/lumina_messenger.dart';
 import 'package:nexgen_command/theme.dart';
 
 /// Keeps an installer signed in while they are working, and warns them before
@@ -123,13 +124,11 @@ class _InstallerSessionGuardState extends ConsumerState<InstallerSessionGuard>
   // out. A manual exit does not come through here.
   void _explainTimeout() {
     AppRouter.scaffoldMessengerKey.currentState?.showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        // Longer than the default: the installer was away from the phone, so
-        // give them time to read it once they look. No action button, because
-        // a snackbar with one stays until tapped and would hold back every
-        // message queued behind it (a wrong-PIN notice, for example).
-        duration: const Duration(seconds: 10),
+      LuminaSnackBar(
+        // An error, not plain information: the installer was away from the
+        // phone, so the app's messenger gives it the longer error time and a
+        // Dismiss button instead of the short time a plain message gets.
+        kind: LuminaMessageKind.error,
         content: Text(
           'Installer mode signed out after '
           '${kInstallerSessionTimeout.inMinutes} minutes with no activity. '
