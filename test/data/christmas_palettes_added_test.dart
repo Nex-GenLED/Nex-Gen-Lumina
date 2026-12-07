@@ -41,6 +41,11 @@ const _added = <(String, String, List<int>)>[
   ('xmas_icefire', 'Ice Fire', [0xFF0000, 0x00D2FF]),
 ];
 
+/// The two three-colour cards added 2026-12-07, after the ten. They are
+/// pinned in christmas_colorways_test.dart; they are named here only so the
+/// two order checks below still describe the whole folder.
+const _later = ['xmas_redgreenyellow', 'xmas_redgreenblue'];
+
 int _rgb(Color c) => c.toARGB32() & 0xFFFFFF;
 
 void main() {
@@ -51,8 +56,10 @@ void main() {
 
   test('exactly ten new entries, after the original twelve, in order', () {
     expect(christmas.map((p) => p.id).toList(),
-        [..._original, for (final a in _added) a.$1]);
-    final newIds = christmas.map((p) => p.id).toSet()..removeAll(_original);
+        [..._original, for (final a in _added) a.$1, ..._later]);
+    final newIds = christmas.map((p) => p.id).toSet()
+      ..removeAll(_original)
+      ..removeAll(_later);
     expect(newIds, hasLength(10));
   });
 
@@ -138,7 +145,7 @@ void main() {
       () async {
     final kids = await PatternRepository().getChildNodes(HolidayFolderIds.christmas);
     expect(kids.map((n) => n.id).toList(),
-        [..._original, for (final a in _added) a.$1]);
+        [..._original, for (final a in _added) a.$1, ..._later]);
     for (final n in kids.skip(_original.length)) {
       expect(n.nodeType, LibraryNodeType.palette, reason: n.id);
       expect(n.isPalette, isTrue, reason: n.id);
