@@ -258,31 +258,31 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
             const InstallerModeBanner(),
             if (isBrowsing) _DemoBanner(onExit: () => _showExitDemoSheet(context)),
             Expanded(
-              child: Scaffold(
-                extendBody: true,
+              // The dock floats over the branch host. NavBarShellScaffold is
+              // the extendBody Scaffold this used to build inline, plus the
+              // dock's height reserved twice: in the host's MediaQuery
+              // (NavBarInsetShell), so every tab body and every sheet opened
+              // from one clears the dock, and in this Scaffold's own status
+              // messages, so they float above the dock instead of on top of
+              // its buttons. See widgets/navigation/nav_bar_inset.dart.
+              child: NavBarShellScaffold(
                 backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                // The dock floats over the branch host; NavBarInsetShell
-                // reserves its height in the host's MediaQuery so every tab
-                // body (and every sheet opened from one) clears it. See
-                // widgets/navigation/nav_bar_inset.dart.
-                body: NavBarInsetShell(
-                  body: _ShellBranchHost(
-                      navigationShell: widget.navigationShell),
-                  navBar: isSimpleMode
-                      ? SimpleNavBar(
-                          index: shellIndex == 3 ? 1 : 0,
-                          onTap: (i) => _onTap(i == 0 ? 0 : 3),
-                        )
-                      : GlassDockNavBar(
-                          index: shellIndex,
-                          onTap: _onTap,
-                          onLuminaTap: _handleLuminaTap,
-                          onLuminaLongPress: _handleLuminaLongPress,
-                          isVoiceListening: luminaState.isOpen &&
-                              luminaState.mode == LuminaSheetMode.listening,
-                          hasActiveSession: luminaState.hasActiveSession,
-                        ),
-                ),
+                body: _ShellBranchHost(
+                    navigationShell: widget.navigationShell),
+                navBar: isSimpleMode
+                    ? SimpleNavBar(
+                        index: shellIndex == 3 ? 1 : 0,
+                        onTap: (i) => _onTap(i == 0 ? 0 : 3),
+                      )
+                    : GlassDockNavBar(
+                        index: shellIndex,
+                        onTap: _onTap,
+                        onLuminaTap: _handleLuminaTap,
+                        onLuminaLongPress: _handleLuminaLongPress,
+                        isVoiceListening: luminaState.isOpen &&
+                            luminaState.mode == LuminaSheetMode.listening,
+                        hasActiveSession: luminaState.hasActiveSession,
+                      ),
               ),
             ),
           ],

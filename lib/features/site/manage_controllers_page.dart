@@ -11,6 +11,7 @@ import 'package:nexgen_command/features/site/user_profile_providers.dart';
 import 'package:nexgen_command/models/controller_type.dart';
 import 'package:nexgen_command/nav.dart';
 import 'package:nexgen_command/services/wled_config_pusher.dart';
+import 'package:nexgen_command/shared/messages/lumina_messenger.dart';
 import 'package:nexgen_command/theme.dart';
 import 'package:nexgen_command/widgets/glass_app_bar.dart';
 
@@ -145,35 +146,30 @@ class _ControllerTile extends ConsumerWidget {
       return;
     }
 
+    // An in-progress message: it is taken down the moment the push returns
+    // (or throws), whether or not this page is still on screen. It used to
+    // sit on a 30-second timer and was only closed early while mounted.
     final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Row(children: [
-          SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-          ),
-          SizedBox(width: 12),
-          Text('Re-syncing controller…'),
-        ]),
-        duration: Duration(seconds: 30),
-      ),
-    );
+    final resyncing =
+        LuminaMessages.progressOn(messenger, 'Re-syncing controller…');
 
-    final result = await pushDefaultsForControllerType(
-      item.ip,
-      // ControllerInfo doesn't carry a [ControllerType] today — the
-      // SKIKBILY profile is the Lumina standard and matches the install-
-      // time defaults pushed by hardware_config_step.
-      ControllerType.skikbily,
-      latitude: profile.latitude,
-      longitude: profile.longitude,
-      ianaTimezone: profile.timeZone,
-    );
+    final WledConfigPushResult result;
+    try {
+      result = await pushDefaultsForControllerType(
+        item.ip,
+        // ControllerInfo doesn't carry a [ControllerType] today — the
+        // SKIKBILY profile is the Lumina standard and matches the install-
+        // time defaults pushed by hardware_config_step.
+        ControllerType.skikbily,
+        latitude: profile.latitude,
+        longitude: profile.longitude,
+        ianaTimezone: profile.timeZone,
+      );
+    } finally {
+      resyncing?.done();
+    }
 
     if (!context.mounted) return;
-    messenger.hideCurrentSnackBar();
 
     if (result.success && result.warnings.isEmpty) {
       messenger.showSnackBar(

@@ -28,6 +28,7 @@ import 'package:nexgen_command/services/bridge_health_service.dart';
 import 'package:nexgen_command/features/voice/voice_providers.dart';
 import 'package:nexgen_command/shared/accessibility/text_scale_clamp.dart';
 import 'package:nexgen_command/shared/fonts/bundled_font_weights.dart';
+import 'package:nexgen_command/shared/messages/lumina_messenger.dart';
 import 'package:timezone/data/latest.dart' as tz;
 
 /// Main entry point for the application
@@ -524,16 +525,25 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
       title: 'Lumina',
       debugShowCheckedModeBanner: false,
 
-      // Global scaffold messenger key for showing snackbars from services
-      scaffoldMessengerKey: AppRouter.scaffoldMessengerKey,
-
       // Theme configuration: Nex‑Gen Premium Dark
       theme: nexGenPremiumDarkTheme,
       darkTheme: nexGenPremiumDarkTheme,
       themeMode: ThemeMode.dark,
 
       // Accessibility backstop: cap platform text scaling at 2.0x app-wide.
-      builder: TextScaleClamp.appBuilder,
+      //
+      // Inside it, the app's status-message messenger: every
+      // ScaffoldMessenger.of(context) in the app resolves to this one, which
+      // is what makes messages short, one at a time and dismissible by a tap
+      // (shared/messages/lumina_messenger.dart). It carries the global key
+      // services use to show a message without a BuildContext, so the key is
+      // NOT also given to MaterialApp, whose own messenger is now unused.
+      builder: TextScaleClamp.compose(
+        (context, child) => LuminaScaffoldMessenger(
+          key: AppRouter.scaffoldMessengerKey,
+          child: child ?? const SizedBox.shrink(),
+        ),
+      ),
 
       // Router configuration
       routerConfig: AppRouter.router,
