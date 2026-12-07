@@ -8,6 +8,7 @@ import 'package:nexgen_command/models/installation_model.dart';
 import 'package:nexgen_command/features/schedule/data/schedule_repository.dart';
 import 'package:nexgen_command/models/user_model.dart';
 import 'package:nexgen_command/services/user_service.dart';
+import 'package:nexgen_command/shared/house_controllers.dart';
 
 /// Exposes UserService via Riverpod.
 ///
@@ -48,6 +49,13 @@ final installationConfigLoaderProvider = FutureProvider<void>((ref) async {
   final installationId = profile?.installationId;
   if (installationId == null || installationId.isEmpty) return;
 
+  // The account this profile was streamed for: the same read
+  // [currentUserProfileProvider] opens its stream with. The house facts below
+  // are keyed on it, not on the `id` field stored inside the profile document.
+  final accountUid = ref
+      .watch(authStateProvider)
+      .maybeWhen(data: (u) => u?.uid, orElse: () => null);
+
   try {
     final doc = await FirebaseFirestore.instance
         .collection('installations')
@@ -77,6 +85,16 @@ final installationConfigLoaderProvider = FutureProvider<void>((ref) async {
         }
       }
     }
+
+    // Publish what the install says about the house (which controllers were
+    // on it, which were linked) on every load, so a whole-house command can
+    // also reach a controller that was added after the install. Read-only
+    // facts: the linked set above is restored exactly as before.
+    publishInstallationHouseFacts(
+      ref.read,
+      uid: accountUid,
+      installation: installation,
+    );
   } catch (e) {
     debugPrint('installationConfigLoader: failed to load installation $installationId: $e');
   }
