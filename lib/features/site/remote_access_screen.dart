@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:permission_handler/permission_handler.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_providers.dart';
 import 'package:nexgen_command/features/discovery/device_discovery.dart';
 import 'package:nexgen_command/features/site/user_profile_providers.dart';
@@ -60,7 +61,7 @@ class _WebhookCheckResult {
   static const noBridgePaired = _WebhookCheckResult(
     _WebhookStatus.disconnected,
     noBridge: true,
-    errorMessage: 'No Lumina Bridge is paired to this account yet. Use '
+    errorMessage: 'No $kBridgeName is paired to this account yet. Use '
         'Set Up Bridge below to add one.',
   );
 }
@@ -293,7 +294,7 @@ class _RemoteAccessScreenState extends ConsumerState<RemoteAccessScreen>
           _WebhookStatus.disconnected,
           errorMessage: 'Address found but the connection was refused. '
               'Check that port forwarding in your router points to your '
-              'Lumina controller.',
+              '$kProductName controller.',
         );
       }
       return _WebhookCheckResult(
@@ -503,7 +504,7 @@ class _RemoteAccessScreenState extends ConsumerState<RemoteAccessScreen>
       builder: (ctx) => AlertDialog(
         title: const Text('Location Permission Needed'),
         content: Text(
-          'Lumina needs location permission to read your WiFi network name. '
+          '$kProductName needs location permission to read your WiFi network name. '
           'It uses this to detect when you are on your home network so it '
           'can connect directly to your lights instead of going through '
           'the cloud.\n\n'
@@ -814,7 +815,7 @@ class _RemoteAccessScreenState extends ConsumerState<RemoteAccessScreen>
                       const SizedBox(height: 8),
                       Text(
                         'Enter your Dynamic DNS URL that points to your home network. '
-                        'This is how the cloud will reach your Lumina controller.',
+                        'This is how the cloud will reach your $kProductName controller.',
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 12),
@@ -1152,7 +1153,7 @@ class _RemoteAccessScreenState extends ConsumerState<RemoteAccessScreen>
               2,
               'Commands go through the cloud',
               'When you\'re away, the app writes commands to Firebase. '
-                  'The bridge picks them up and sends them to your Lumina controller.',
+                  'The bridge picks them up and sends them to your $kProductName controller.',
             ),
             _buildGuideStep(
               context,
@@ -1180,7 +1181,7 @@ class _RemoteAccessScreenState extends ConsumerState<RemoteAccessScreen>
         icon = Icons.home;
         color = Colors.green;
         title = 'On Home Network';
-        subtitle = 'Using direct local connection to your Lumina controllers.';
+        subtitle = 'Using direct local connection to your $kProductName controllers.';
         break;
       case ConnectivityStatus.remote:
         if (isEnabled) {
@@ -1300,7 +1301,7 @@ class _RemoteAccessScreenState extends ConsumerState<RemoteAccessScreen>
               2,
               'Configure port forwarding',
               'In your router settings, forward an external port (e.g., 8080) '
-                  'to your Lumina controller\'s local IP address on port 80.',
+                  'to your $kProductShortName controller\'s local IP address on port 80.',
             ),
             _buildGuideStep(
               context,

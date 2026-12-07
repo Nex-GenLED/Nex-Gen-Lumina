@@ -33,6 +33,7 @@ import { logger } from "firebase-functions";
 import * as admin from "firebase-admin";
 import { sendEmail } from "./messaging-helpers";
 import { isMonitoringExcluded } from "./relayEligibility";
+import { PRODUCT_NAME, PRODUCT_SHORT_NAME } from "./branding";
 import {
   BridgePresence,
   ControllerHealthRecord,
@@ -424,10 +425,10 @@ function renderDigest(
   const reachable = rows.filter((r) => r.record.lastProbeOutcome === "completed").length;
   const subject =
     acts.length > 0
-      ? `Lumina fleet: ${acts.length} alert(s), ${warns.length} warning(s)`
+      ? `${PRODUCT_NAME} fleet: ${acts.length} alert(s), ${warns.length} warning(s)`
       : warns.length > 0
-        ? `Lumina fleet: ${warns.length} warning(s)`
-        : "Lumina fleet: all clear";
+        ? `${PRODUCT_NAME} fleet: ${warns.length} warning(s)`
+        : `${PRODUCT_NAME} fleet: all clear`;
 
   const line = (a: HealthAlert) => {
     const who = a.email ?? a.displayName ?? a.uid ?? "(unattributed)";
@@ -436,7 +437,7 @@ function renderDigest(
   };
 
   const textLines = [
-    `Lumina controller health — ${nowIso}`,
+    `${PRODUCT_SHORT_NAME} controller health — ${nowIso}`,
     `Probed OK: ${reachable}/${rows.length} controllers`,
     "",
   ];
@@ -500,7 +501,7 @@ function renderDigest(
 
   const html =
     `<div style="font-family:system-ui,-apple-system,sans-serif;font-size:14px">` +
-    `<h2 style="margin:0 0 4px">Lumina controller health</h2>` +
+    `<h2 style="margin:0 0 4px">${PRODUCT_SHORT_NAME} controller health</h2>` +
     `<p style="color:#666;margin:0 0 12px">${esc(nowIso)} · probed OK ` +
     `${reachable}/${rows.length}</p>` +
     section("Alerts — act on these", acts, "#b00020") +

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:nexgen_command/branding.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -74,7 +75,7 @@ class _BatteryOptimizationDialog extends StatelessWidget {
         children: [
           const Text(
             'For reliable Sync Event triggers when the app is closed, '
-            'Lumina needs to be exempted from battery optimization.',
+            '$kProductName needs to be exempted from battery optimization.',
             style: TextStyle(color: Colors.white70, fontSize: 14),
           ),
           const SizedBox(height: 16),
@@ -99,7 +100,7 @@ class _BatteryOptimizationDialog extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: 8),
-                _StepRow(number: '1', text: 'Open Settings > Apps > Lumina'),
+                _StepRow(number: '1', text: 'Open Settings > Apps > $kProductShortName'),
                 SizedBox(height: 4),
                 _StepRow(number: '2', text: 'Tap Battery'),
                 SizedBox(height: 4),

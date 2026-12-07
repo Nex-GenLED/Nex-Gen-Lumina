@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_router.dart';
 
 class NotificationsService {
@@ -164,7 +165,7 @@ class NotificationsService {
       const android = AndroidNotificationDetails(
         'suggestions',
         'Smart Suggestions',
-        channelDescription: 'Lumina AI suggestions and recommendations',
+        channelDescription: '$kAssistantName suggestions and recommendations',
         importance: Importance.defaultImportance,
         priority: Priority.defaultPriority,
         styleInformation: BigTextStyleInformation(''),
@@ -216,7 +217,7 @@ class NotificationsService {
       const details = NotificationDetails(android: android, iOS: iOS);
       await _plugin.show(
         4001,
-        'Lumina Noticed a Pattern',
+        '$kAssistantName Noticed a Pattern',
         habitDescription,
         details,
       );

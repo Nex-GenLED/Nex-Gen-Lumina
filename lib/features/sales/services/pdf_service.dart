@@ -5,6 +5,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/sales/models/material_models.dart';
 import 'package:nexgen_command/features/sales/models/sales_models.dart';
 import 'package:nexgen_command/features/sales/services/install_plan_service.dart';
@@ -114,7 +115,7 @@ class PdfService {
             style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 4),
           pw.Text(
-            '${job.prospect.homePhotoUrls.length} photo(s) attached — view in Lumina app or job portal',
+            '${job.prospect.homePhotoUrls.length} photo(s) attached — view in $kProductName app or job portal',
             style: pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
         ],
       ],

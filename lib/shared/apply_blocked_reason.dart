@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/discovery/device_discovery.dart';
 import 'package:nexgen_command/features/site/controllers_providers.dart';
 import 'package:nexgen_command/features/site/controller_selection.dart';
@@ -76,7 +77,7 @@ class ApplyBlockedReason {
 /// has no bridge (2026-09-30). Before this, the command was queued, nothing
 /// picked it up, and 45 s later the customer read "check your connection".
 const String kNoBridgeAwayMessage =
-    "You're away from home. Control from anywhere requires a Lumina Bridge. "
+    "You're away from home. Control from anywhere requires a $kBridgeName. "
     'Connect to your home Wi-Fi to control your lights.';
 
 /// Null when an apply can be sent; otherwise the ONE reason it cannot.

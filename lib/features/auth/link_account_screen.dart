@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/auth/account_session.dart';
 import 'package:nexgen_command/features/auth/support_contact.dart';
 import 'package:nexgen_command/theme.dart';
@@ -70,7 +71,7 @@ class LinkAccountScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 20),
                       const Text(
-                        'Welcome to Lumina',
+                        'Welcome to $kProductName',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Colors.white,

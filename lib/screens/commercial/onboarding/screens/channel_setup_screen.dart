@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_colors.dart';
 import 'package:nexgen_command/features/wled/zone_providers.dart';
 import 'package:nexgen_command/models/commercial/channel_role.dart';
@@ -92,7 +93,7 @@ class _ChannelSetupScreenState extends ConsumerState<ChannelSetupScreen> {
             const Icon(Icons.wifi_off, size: 48, color: NexGenPalette.textMedium),
             const SizedBox(height: 12),
             Text(
-              'No channels detected.\nConnect to a Lumina controller first.',
+              'No channels detected.\nConnect to a $kProductName controller first.',
               textAlign: TextAlign.center,
               style: TextStyle(color: NexGenPalette.textMedium, fontSize: 14),
             ),

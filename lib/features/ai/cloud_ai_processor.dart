@@ -4,6 +4,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/ai/ai_consent.dart';
 import 'package:nexgen_command/features/ai/lumina_command.dart';
 import 'package:nexgen_command/features/ai/lumina_brain.dart';
@@ -82,9 +83,9 @@ class CloudAIProcessor {
         'resource-exhausted' =>
             'You\'ve reached the hourly AI limit. Try again in an hour.',
         'unauthenticated' =>
-            'Please sign out and sign back in to use Lumina AI.',
+            'Please sign out and sign back in to use $kAssistantName.',
         'internal' =>
-            'Lumina AI is temporarily unavailable. Try again shortly.',
+            '$kAssistantName is temporarily unavailable. Try again shortly.',
         _ =>
             'I\'m having trouble connecting right now. Check your connection and try again.',
       };

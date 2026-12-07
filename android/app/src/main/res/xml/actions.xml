@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Google Assistant App Actions for Nex-Gen Lumina.
+    Google Assistant App Actions for Nex-Gen Beyond.
 
     These built-in intents allow Google Assistant to control the app
-    via voice commands like:
-    - "Hey Google, turn on my lights in Lumina"
-    - "Hey Google, turn off the lights in Lumina"
-    - "Hey Google, set brightness to 50% in Lumina"
-    - "Hey Google, activate Game Day in Lumina"
+    via voice commands. Assistant takes the app name in the phrase from the
+    launcher label (android:label / @string/app_name), which is now "Beyond",
+    so the phrases follow the new label ("... in Beyond"):
+    - "Hey Google, turn on my lights in Beyond"
+    - "Hey Google, turn off the lights in Beyond"
+    - "Hey Google, set brightness to 50% in Beyond"
+    - "Hey Google, activate Game Day in Beyond"
+    The lumina:// fulfillment URLs below are identifiers and stay unchanged.
 
     More info: https://developers.google.com/assistant/app/action-schema
 -->

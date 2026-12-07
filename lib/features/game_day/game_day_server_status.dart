@@ -30,6 +30,7 @@
 // [servedAt] / [servesTeamAt] take `now` and are what every decision calls; the
 // provider also re-emits on a timer so on-screen state ages out by itself.
 
+import 'package:nexgen_command/branding.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
@@ -237,10 +238,10 @@ abstract final class PreflightReason {
 String? preflightReasonCopy(String reason) {
   switch (reason) {
     case PreflightReason.noBridge:
-      return 'Your home has no Lumina Bridge paired, so our servers cannot '
+      return 'Your home has no $kBridgeName paired, so our servers cannot '
           'reach your lights.';
     case PreflightReason.bridgeStale:
-      return 'Your Lumina Bridge has not checked in recently. Check that it '
+      return 'Your $kBridgeName has not checked in recently. Check that it '
           'is plugged in.';
     case PreflightReason.noParticipation:
       return 'Open the app at home, on your Wi-Fi, so your controller can '

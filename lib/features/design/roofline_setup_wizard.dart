@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/design/find_led.dart';
 import 'package:nexgen_command/features/design/roofline_channel_assignment.dart';
 import 'package:nexgen_command/features/design/roofline_config_providers.dart';
@@ -419,7 +420,7 @@ class _RooflineSetupWizardState extends ConsumerState<RooflineSetupWizard> {
           ],
 
           Text(
-            'This wizard will help you configure the customer\'s roofline so Lumina AI can create perfectly customized lighting designs.',
+            'This wizard will help you configure the customer\'s roofline so $kAssistantName can create perfectly customized lighting designs.',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: NexGenPalette.textMedium,
                 ),
@@ -804,7 +805,7 @@ class _RooflineSetupWizardState extends ConsumerState<RooflineSetupWizard> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Break the roofline into logical segments. Corners and Peaks are used by Lumina AI for pattern design.',
+                'Break the roofline into logical segments. Corners and Peaks are used by $kAssistantName for pattern design.',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: NexGenPalette.textMedium,
                     ),
@@ -875,7 +876,7 @@ class _RooflineSetupWizardState extends ConsumerState<RooflineSetupWizard> {
                         children: [
                           Icon(Icons.auto_awesome, color: Colors.purple, size: 16),
                           Text(
-                            '$aiSegmentCount corners/peaks for Lumina AI',
+                            '$aiSegmentCount corners/peaks for $kAssistantName',
                             style: TextStyle(color: Colors.purple, fontSize: 12),
                           ),
                         ],
@@ -1147,7 +1148,7 @@ class _RooflineSetupWizardState extends ConsumerState<RooflineSetupWizard> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'These segments are automatically used as anchor points for Lumina AI patterns:',
+                    'These segments are automatically used as anchor points for $kAssistantName patterns:',
                     style: TextStyle(color: NexGenPalette.textMedium, fontSize: 12),
                   ),
                   const SizedBox(height: 8),
@@ -1368,7 +1369,7 @@ class _RooflineSetupWizardState extends ConsumerState<RooflineSetupWizard> {
                       Icon(Icons.auto_awesome, color: Colors.purple, size: 20),
                       const SizedBox(width: 8),
                       Text(
-                        'Lumina AI Pattern Data',
+                        '$kAssistantName Pattern Data',
                         style: TextStyle(
                           color: NexGenPalette.textHigh,
                           fontWeight: FontWeight.w600,
@@ -1996,7 +1997,7 @@ class _RooflineSetupWizardState extends ConsumerState<RooflineSetupWizard> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Lumina AI will use this for pattern design',
+                                '$kAssistantName will use this for pattern design',
                                 style: TextStyle(color: Colors.purple, fontSize: 12),
                               ),
                             ),

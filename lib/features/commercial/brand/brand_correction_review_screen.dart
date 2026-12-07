@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_colors.dart';
 import 'package:nexgen_command/models/commercial/brand_color.dart';
 import 'package:nexgen_command/models/commercial/brand_correction.dart';
@@ -188,7 +189,7 @@ class _CorrectionCardState extends ConsumerState<_CorrectionCard> {
     final confirm = await _confirm(
       title: 'Approve correction?',
       body: 'This will replace the colors on the brand-library '
-          'entry with the proposed values for every Lumina customer.',
+          'entry with the proposed values for every $kProductName customer.',
       confirmLabel: 'Approve & Apply',
       confirmColor: NexGenPalette.cyan,
     );

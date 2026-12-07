@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/auth/support_contact.dart';
 import 'package:nexgen_command/widgets/glass_app_bar.dart';
 import 'package:nexgen_command/widgets/premium_card.dart';
@@ -777,7 +778,7 @@ class _TakeTourTile extends ConsumerWidget {
         child: const Icon(Icons.school, color: Colors.white, size: 18),
       ),
       title: const Text('Take the Tour'),
-      subtitle: const Text('Learn about all Lumina features.'),
+      subtitle: const Text('Learn about all $kProductName features.'),
       trailing: Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurfaceVariant),
       onTap: () {
         // Reset tour and start it
@@ -968,7 +969,7 @@ class _GrowthCard extends StatelessWidget {
                 icon: Icons.card_giftcard,
                 iconColor: NexGenPalette.cyan,
                 title: 'Refer a Friend',
-                subtitle: 'Share Lumina and earn rewards.',
+                subtitle: 'Share $kProductName and earn rewards.',
                 onTap: () => context.push(AppRoutes.referrals),
               ),
               Container(
@@ -1351,7 +1352,7 @@ class _SimpleModeToggleCard extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         title: const Text('Disable Simple Mode?'),
         content: const Text(
-          'This will show all app features and navigation tabs (Home, Schedule, Lumina, Explore, Settings).',
+          'This will show all app features and navigation tabs (Home, Schedule, $kProductShortName, Explore, Settings).',
         ),
         actions: [
           TextButton(

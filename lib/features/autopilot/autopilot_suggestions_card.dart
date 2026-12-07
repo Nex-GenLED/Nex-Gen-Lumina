@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/autopilot/autopilot_providers.dart';
 import 'package:nexgen_command/services/autopilot_scheduler.dart';
 import 'package:nexgen_command/theme.dart';
@@ -57,7 +58,7 @@ class _AutopilotSuggestionsCardState
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Lumina Suggestions',
+                    '$kAssistantName Suggestions',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -506,7 +507,7 @@ class _LuminaVoiceCard extends StatelessWidget {
                           colors: [NexGenPalette.cyan, NexGenPalette.violet],
                         ).createShader(bounds),
                         child: const Text(
-                          'Lumina',
+                          kAssistantName,
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,

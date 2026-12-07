@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/widgets/glass_app_bar.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -168,7 +169,7 @@ class _WelcomeWizardPageState extends ConsumerState<WelcomeWizardPage> {
             description: Platform.isIOS
                 ? 'To find your Nex-Gen Controller, we need access to your '
                     'local network.\n\nYour iPhone will ask for Local Network '
-                    'access when Lumina starts looking for your controller.'
+                    'access when $kProductName starts looking for your controller.'
                 : 'To find your Nex-Gen Controller, we need access to your local network.'
                     '\n\nAndroid: We request Location and Nearby Wi‑Fi.\n'
                     'iOS: You\'ll see a Local Network prompt when we start discovery.',

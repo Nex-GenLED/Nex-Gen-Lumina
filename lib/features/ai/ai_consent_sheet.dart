@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/theme.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -11,14 +12,14 @@ import 'package:url_launcher/url_launcher.dart';
 // That lives in the privacy policy, verified against the provider's current
 // terms.
 
-const String kAiConsentTitle = 'Lumina AI uses Anthropic';
+const String kAiConsentTitle = '$kAssistantName uses Anthropic';
 
 const String kAiConsentIntro =
-    'To answer your requests, Lumina AI sends them to Anthropic, the company '
+    'To answer your requests, $kAssistantName sends them to Anthropic, the company '
     "that makes the Claude AI model. Nex-Gen doesn't sell this information or "
     'use it for advertising.';
 
-const String kAiConsentSentHeading = 'Each time you ask Lumina AI, we send:';
+const String kAiConsentSentHeading = 'Each time you ask $kAssistantName, we send:';
 
 const List<String> kAiConsentSentItems = [
   'What you type, or the words you say. Your voice recording stays on your '
@@ -39,14 +40,14 @@ const String kAiConsentNotSent =
     "or your controllers' network addresses.";
 
 const String kAiConsentKept =
-    "Nex-Gen doesn't keep your requests or Lumina's replies. We keep only a "
-    'record of when you used Lumina AI and how much it processed, and it\'s '
+    "Nex-Gen doesn't keep your requests or $kAssistantName's replies. We keep only a "
+    'record of when you used $kAssistantName and how much it processed, and it\'s '
     'deleted if you delete your account.';
 
 const String kAiConsentTurnOff =
-    'You can turn Lumina AI off at any time in Settings → Lumina AI.';
+    'You can turn $kAssistantName off at any time in Settings → $kAssistantName.';
 
-const String kAiConsentAllow = 'Allow Lumina AI';
+const String kAiConsentAllow = 'Allow $kAssistantName';
 const String kAiConsentNotNow = 'Not now';
 const String kAiConsentPrivacyLink = 'Privacy Policy';
 const String kPrivacyPolicyUrl = 'https://nex-genled.com/privacy-policy';
@@ -102,7 +103,7 @@ class AiConsentSheet extends StatelessWidget {
               const SizedBox(height: 10),
               Text(kAiConsentKept, style: body),
               const SizedBox(height: 10),
-              _bolded(kAiConsentTurnOff, 'Settings → Lumina AI', body),
+              _bolded(kAiConsentTurnOff, 'Settings → $kAssistantName', body),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(

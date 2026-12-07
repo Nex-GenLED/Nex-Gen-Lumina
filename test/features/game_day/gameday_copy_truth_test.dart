@@ -30,6 +30,10 @@ const Map<String, List<String>> _retired = {
   ],
   'lib/features/site/edit_profile_screen.dart': [
     'Lumina will automatically schedule',
+    // The sentence builds its subject from the branding constants now, so
+    // the retired promise is also pinned by its verb phrase, whatever the
+    // product or assistant is called.
+    'will automatically schedule',
   ],
   'lib/services/notifications_service.dart': [
     'Game Day mode activating',

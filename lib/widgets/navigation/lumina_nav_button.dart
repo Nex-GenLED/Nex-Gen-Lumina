@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/theme.dart';
 
 /// Enhanced center dock button for Lumina with:
@@ -147,7 +148,7 @@ class _LuminaNavButtonState extends State<LuminaNavButton>
                     MediaQuery.withClampedTextScaling(
                       maxScaleFactor: 1.3,
                       child: Text(
-                        widget.isListening ? 'Listening...' : 'Lumina',
+                        widget.isListening ? 'Listening...' : kProductShortName,
                         maxLines: 2,
                         textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,

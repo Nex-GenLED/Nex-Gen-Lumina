@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/theme.dart';
 import 'package:nexgen_command/nav.dart';
 import 'package:nexgen_command/features/ble/device_setup_page.dart';
@@ -97,7 +98,7 @@ class _DiscoveryPageState extends ConsumerState<DiscoveryPage> {
 
     return Scaffold(
       appBar: GlassAppBar(
-        title: const Text('Lumina'),
+        title: const Text(kProductName),
         actions: [
           IconButton(
             tooltip: 'Device Setup',
@@ -272,7 +273,7 @@ String discoveryHeader({
   required String? selectedIp,
   required bool connected,
 }) {
-  if (scanning) return 'Scanning local network for Lumina controllers…';
+  if (scanning) return 'Scanning local network for $kProductShortName controllers…';
   if (selectedIp != null) {
     return connected ? 'Connected to $selectedIp' : 'Connecting to $selectedIp…';
   }

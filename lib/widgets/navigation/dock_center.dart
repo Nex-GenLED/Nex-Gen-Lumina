@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/theme.dart';
 
 /// Center dock item with Lumina branding and glow effect
@@ -66,7 +67,7 @@ class DockCenter extends StatelessWidget {
                   ),
                 const SizedBox(height: 4),
                 Text(
-                  isListening ? 'Listening...' : 'Lumina',
+                  isListening ? 'Listening...' : kProductShortName,
                   style: TextStyle(
                     color: isListening ? NexGenPalette.cyan : Colors.white,
                     fontSize: 12.0,

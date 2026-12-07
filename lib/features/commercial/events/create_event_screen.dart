@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/ai/ai_consent.dart';
 import 'package:nexgen_command/app_colors.dart';
 import 'package:nexgen_command/features/schedule/schedule_models.dart';
@@ -135,13 +136,13 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
         ref.read(commercialBrandProfileProvider).valueOrNull;
     if (brand == null) {
       setState(() => _aiError =
-          'Save your brand profile first — Lumina needs your brand colors '
+          'Save your brand profile first — $kAssistantName needs your brand colors '
           'to design suggestions.');
       return;
     }
     if (_descriptionCtrl.text.trim().length < 8) {
       setState(() =>
-          _aiError = 'Describe your event so Lumina has something to work with.');
+          _aiError = 'Describe your event so $kAssistantName has something to work with.');
       return;
     }
 
@@ -181,7 +182,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
       if (!mounted) return;
       debugPrint('CreateEvent: AI generation failed — $e');
       setState(() {
-        _aiError = 'Lumina design generation failed. Try again, or skip '
+        _aiError = '$kAssistantName design generation failed. Try again, or skip '
             'the design step and add one later.';
         _isGeneratingSuggestions = false;
       });
@@ -502,8 +503,8 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
             style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 6),
         Text(
-          'Tell Lumina what you want to achieve with your lighting for '
-          'this event. Lumina will suggest three brand-aligned designs.',
+          'Tell $kAssistantName what you want to achieve with your lighting for '
+          'this event. $kAssistantName will suggest three brand-aligned designs.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 16),
@@ -536,7 +537,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
                 Expanded(
                   child: Text(
                     'Save your brand profile before generating designs '
-                    '— Lumina needs your brand colors as input.',
+                    '— $kAssistantName needs your brand colors as input.',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: NexGenPalette.textHigh),
                   ),
@@ -552,7 +553,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
               const SizedBox(height: 8),
               const CircularProgressIndicator(color: NexGenPalette.cyan),
               const SizedBox(height: 12),
-              Text('Lumina is designing your event lighting…',
+              Text('$kAssistantName is designing your event lighting…',
                   style: Theme.of(context).textTheme.bodyMedium),
             ],
           )
@@ -694,7 +695,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
             style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 6),
         Text(
-          'Lumina can automatically activate your event lighting and '
+          '$kProductName can automatically activate your event lighting and '
           'revert when the event ends.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),

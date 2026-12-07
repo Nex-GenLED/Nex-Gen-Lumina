@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_router.dart';
 import 'package:nexgen_command/features/sales/models/sales_models.dart';
 import 'package:nexgen_command/features/sales/sales_providers.dart';
@@ -445,7 +446,7 @@ class _EstimatePreviewScreenState extends ConsumerState<EstimatePreviewScreen> {
   Widget _buildIncludedSection() {
     const items = [
       'Professional 2-day installation',
-      'Nex-Gen Lumina app — full color control, scheduling, scenes',
+      '$kProductName app — full color control, scheduling, scenes',
       'Permanent weatherproof hardware — no seasonal removal',
       '5-year product warranty; 1-year labor minimum',
       'Rated 50,000-hour service life — 20+ years at typical evening use',

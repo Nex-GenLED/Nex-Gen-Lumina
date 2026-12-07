@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/services/error_sink.dart';
 import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -521,7 +522,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
     }
 
     return MaterialApp.router(
-      title: 'Lumina',
+      title: kProductName,
       debugShowCheckedModeBanner: false,
 
       // Global scaffold messenger key for showing snackbars from services

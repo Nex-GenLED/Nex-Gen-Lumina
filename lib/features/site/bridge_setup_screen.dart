@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/discovery/device_discovery.dart';
 import 'package:nexgen_command/features/site/user_profile_providers.dart';
 import 'package:nexgen_command/services/bridge_api_client.dart';
@@ -180,7 +181,7 @@ class _BridgeSetupScreenState extends ConsumerState<BridgeSetupScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'That IP responded but isn\'t a Lumina Bridge. '
+            'That IP responded but isn\'t a $kBridgeName. '
             'Make sure you\'re entering the bridge IP, not the controller IP.',
           ),
           backgroundColor: Colors.red,
@@ -916,7 +917,7 @@ class _BridgeSetupScreenState extends ConsumerState<BridgeSetupScreen> {
                 const SizedBox(height: 8),
                 Text(
                   'This will register the bridge with your account and point it '
-                  'at your Lumina controller.',
+                  'at your $kProductName controller.',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 12),

@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/demo/demo_models.dart';
 import 'package:nexgen_command/features/demo/demo_providers.dart';
 import 'package:nexgen_command/features/demo/widgets/demo_scaffold.dart';
@@ -132,7 +133,7 @@ class DemoWelcomeScreen extends ConsumerWidget {
 
                       // Subtitle
                       Text(
-                        'See how the Lumina app transforms your home with permanent smart LED lighting.',
+                        'See how the $kProductName app transforms your home with permanent smart LED lighting.',
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                               color: NexGenPalette.textMedium,
                             ),

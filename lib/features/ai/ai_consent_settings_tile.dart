@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/ai/ai_consent.dart';
 import 'package:nexgen_command/features/ai/ai_consent_host.dart';
 import 'package:nexgen_command/features/ai/ai_consent_sheet.dart';
 import 'package:nexgen_command/theme.dart';
 
-const String kAiConsentSettingsTitle = 'Use Lumina AI';
+const String kAiConsentSettingsTitle = 'Use $kAssistantName';
 const String kAiConsentSettingsSubtitle = 'Sends your requests to Anthropic';
 const String kAiConsentSettingsWhatsSent = "What's sent";
 

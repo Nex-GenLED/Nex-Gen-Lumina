@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_colors.dart';
 import 'package:nexgen_command/app_providers.dart';
 import 'package:nexgen_command/features/wled/display_pattern_providers.dart';
@@ -546,7 +547,7 @@ class _QuickActionsSection extends ConsumerWidget {
             Expanded(
               child: _QuickActionCard(
                 icon: Icons.auto_awesome,
-                label: 'Lumina AI',
+                label: kAssistantName,
                 enabled: true,
                 onTap: () => context.push(AppRoutes.luminaAI),
               ),

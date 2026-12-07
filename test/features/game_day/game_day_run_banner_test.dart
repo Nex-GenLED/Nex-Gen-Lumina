@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/autopilot/game_day_autopilot_config.dart';
 import 'package:nexgen_command/features/autopilot/game_day_autopilot_providers.dart';
 import 'package:nexgen_command/features/game_day/game_day_run_mode.dart';
@@ -200,10 +201,12 @@ void main() {
             'mode': 'enforce',
           }));
       expect(c.title, 'Game Day runs from this phone');
-      expect(c.lines.first, 'Your lights change for the game when the Lumina '
-          'app is open at home.');
+      expect(
+          c.lines.first,
+          'Your lights change for the game when the $kProductName app is '
+          'open at home.');
       expect(c.lines, hasLength(2), reason: 'gated has no phone sentence');
-      expect(c.lines[1], contains('Lumina Bridge has not checked in'));
+      expect(c.lines[1], contains('$kBridgeName has not checked in'));
     });
 
     test('PHONE in observe mode shows no reasons (the server still serves)', () {

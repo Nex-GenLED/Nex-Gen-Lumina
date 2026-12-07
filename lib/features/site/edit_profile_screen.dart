@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/feature_visibility.dart';
 import 'package:nexgen_command/app_providers.dart';
 import 'package:nexgen_command/features/schedule/geocoding_service.dart';
@@ -519,7 +520,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final auth = ref.watch(authStateProvider);
     final profile = ref.watch(currentUserProfileProvider);
     return Scaffold(
-      appBar: const GlassAppBar(title: Text('Lumina Lifestyle Profile')),
+      appBar: const GlassAppBar(title: Text('$kProductShortName Lifestyle Profile')),
       body: auth.when(
         data: (user) {
           if (user == null) {
@@ -953,13 +954,13 @@ class _HoaGuardianCard extends StatelessWidget {
             value: hoaCompliance,
             onChanged: onHoaChanged,
             title: const Text('Enforce HOA Standards?'),
-            subtitle: const Text('If enabled, Lumina will prioritize Architectural White on weeknights and limit colors to Holidays/Weekends.'),
+            subtitle: const Text('If enabled, $kProductName will prioritize Architectural White on weeknights and limit colors to Holidays/Weekends.'),
           ),
           const SizedBox(height: 8),
           Text('Seasonal Color Windows', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 6),
           Text(
-            'Define dates when colored patterns are allowed. Lumina will restrict lighting to Architectural White outside these ranges.',
+            'Define dates when colored patterns are allowed. $kProductShortName will restrict lighting to Architectural White outside these ranges.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
@@ -1029,12 +1030,12 @@ class _PrivacyIntelligenceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _SectionCard(
-      title: 'Lumina Intelligence & Privacy',
+      title: '$kProductShortName Intelligence & Privacy',
       leading: const Icon(Icons.shield_outlined, color: Colors.grey),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Lumina Autonomy', style: Theme.of(context).textTheme.titleMedium),
+          Text('$kProductShortName Autonomy', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1069,7 +1070,7 @@ class _PrivacyIntelligenceCard extends StatelessWidget {
             value: allowPersonalization,
             onChanged: onAllowPersonalizationChanged,
             title: const Text('Allow Personalization'),
-            subtitle: const Text('Allow Lumina to use your profile data (Teams, Holidays) to make proactive lighting suggestions.'),
+            subtitle: const Text('Allow $kAssistantName to use your profile data (Teams, Holidays) to make proactive lighting suggestions.'),
           ),
           const SizedBox(height: 8),
           Align(
@@ -1159,12 +1160,12 @@ class _ArchitectureCard extends StatelessWidget {
     final validYear = (buildYearValue != null && years.contains(buildYearValue)) ? buildYearValue : null;
 
     final infoText = (validBuilder != null && validFloorPlan != null)
-        ? "Matches Found: We have 12 saved lighting designs for the '$validBuilder - $validFloorPlan' model. Lumina can auto-configure your zones."
+        ? "Matches Found: We have 12 saved lighting designs for the '$validBuilder - $validFloorPlan' model. $kProductShortName can auto-configure your zones."
         : 'Tip: Select your builder and floor plan to check for saved designs.';
 
     return _SectionCard(
       title: 'Property Architecture',
-      subtitle: "Help Lumina optimize your system based on your home's blueprint.",
+      subtitle: "Help $kProductName optimize your system based on your home's blueprint.",
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1302,8 +1303,8 @@ class _AutopilotCard extends StatelessWidget {
     final tolerance = ChangeToleranceLevel.fromValue(changeToleranceLevel);
 
     return _SectionCard(
-      title: 'Lumina Autopilot',
-      subtitle: 'Set it and forget it. Lumina manages your schedule automatically.',
+      title: '$kProductShortName Autopilot',
+      subtitle: 'Set it and forget it. $kAssistantName manages your schedule automatically.',
       leading: const Icon(Icons.smart_toy_outlined, color: NexGenPalette.cyan),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1313,7 +1314,7 @@ class _AutopilotCard extends StatelessWidget {
             value: enabled,
             onChanged: onEnabledChanged,
             title: const Text('Enable Autopilot'),
-            subtitle: const Text('Let Lumina automatically generate and maintain your lighting schedule based on your preferences.'),
+            subtitle: const Text('Let $kAssistantName automatically generate and maintain your lighting schedule based on your preferences.'),
             contentPadding: EdgeInsets.zero,
           ),
 
@@ -1327,7 +1328,7 @@ class _AutopilotCard extends StatelessWidget {
             Text('Change Frequency', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
             Text(
-              'How often should Lumina change your lighting patterns?',
+              'How often should $kAssistantName change your lighting patterns?',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(color: NexGenPalette.textMedium),
             ),
             const SizedBox(height: 12),
@@ -1480,7 +1481,7 @@ class _AutopilotCard extends StatelessWidget {
                       child: Text(
                         // +114 (plan §5): Lumina adds them to the calendar;
                         // what fires them, and when, is per home.
-                        'Lumina will add your favorite holidays, team game days and seasonal events to your calendar, respecting your HOA quiet hours and color restrictions.',
+                        '$kAssistantName will add your favorite holidays, team game days and seasonal events to your calendar, respecting your HOA quiet hours and color restrictions.',
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ),

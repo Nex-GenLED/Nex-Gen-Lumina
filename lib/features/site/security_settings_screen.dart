@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/auth/support_contact.dart'
     show kNexGenCorporateEmail;
 import 'package:nexgen_command/services/account_deletion_service.dart';
@@ -143,7 +144,7 @@ class _SecuritySettingsScreenState extends ConsumerState<SecuritySettingsScreen>
   /// address and contact details" and "Neighborhood Sync settings" are gone.
   /// Keep both lists in step with functions/src/purgeUserAccount.ts.
   static const List<String> _deletionInventory = [
-    'Your Lumina profile and sign-in',
+    'Your $kProductName profile and sign-in',
     'Every controller, property and geofence saved to your account',
     'All schedules, scenes, designs, favourites and saved patterns',
     'Your house photo',
@@ -314,7 +315,7 @@ class _SecuritySettingsScreenState extends ConsumerState<SecuritySettingsScreen>
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Delete Account', style: Theme.of(context).textTheme.titleMedium?.withColor(const Color(0xFFFF6B6B))),
               const SizedBox(height: 8),
-              Text('Permanently deletes your Lumina account and what is saved to it. Records your installer keeps are listed before you confirm.', style: Theme.of(context).textTheme.bodyMedium?.withColor(NexGenPalette.textMedium)),
+              Text('Permanently deletes your $kProductName account and what is saved to it. Records your installer keeps are listed before you confirm.', style: Theme.of(context).textTheme.bodyMedium?.withColor(NexGenPalette.textMedium)),
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(

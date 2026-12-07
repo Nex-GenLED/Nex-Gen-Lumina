@@ -14,6 +14,7 @@ import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexgen_command/app_providers.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/services/bridge_pairing.dart';
 
 class _FakeUser extends Fake implements User {
@@ -230,7 +231,7 @@ void main() {
       );
       final msg =
           relayUnreachableMessage(bridge: stale, fallback: fallback, now: now);
-      expect(msg, contains('Lumina Bridge'));
+      expect(msg, contains(kBridgeName));
       expect(msg, contains('3 hours'));
       expect(msg, isNot(contains('192.')));
     });

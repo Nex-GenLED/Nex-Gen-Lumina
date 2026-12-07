@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
 
 // +110 package E2, audit rows 113 and 123 — what to say when the microphone
@@ -17,7 +18,7 @@ enum MicUnavailableReason {
 /// The sentence for a [MicUnavailableReason]. Pure, so it is testable.
 String micUnavailableMessage(MicUnavailableReason reason) => switch (reason) {
       MicUnavailableReason.permissionDenied =>
-        'Microphone access is off — enable it in Settings to talk to Lumina.',
+        'Microphone access is off — enable it in Settings to talk to $kAssistantName.',
       MicUnavailableReason.notAvailable =>
         'Mic unavailable — voice input is not available on this device. '
             'You can still type.',

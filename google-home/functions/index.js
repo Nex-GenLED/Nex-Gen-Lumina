@@ -24,6 +24,13 @@ admin.initializeApp();
 
 const db = admin.firestore();
 
+// Product display names. Mirror of functions/src/branding.ts and
+// lib/branding.dart (this package cannot import either) — change together.
+// DISPLAY text only: the 'lumina-main' device id is an identifier and must
+// not be derived from these.
+const PRODUCT_NAME = 'Nex-Gen Beyond';
+const PRODUCT_SHORT_NAME = 'Beyond';
+
 // Create Smart Home app instance
 const app = smarthome({
   debug: true,
@@ -55,13 +62,13 @@ app.onSync(async (body, headers) => {
       ],
       name: {
         name: propertyName,
-        defaultNames: ['Lumina Lights', 'House Lights'],
+        defaultNames: [`${PRODUCT_SHORT_NAME} Lights`, 'House Lights'],
         nicknames: [propertyName, 'outdoor lights', 'house lights', 'LED lights'],
       },
       willReportState: true,
       roomHint: 'Outside',
       deviceInfo: {
-        manufacturer: 'Nex-Gen Lumina',
+        manufacturer: PRODUCT_NAME,
         model: 'WLED Controller',
         hwVersion: '1.0',
         swVersion: '1.0',

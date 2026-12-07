@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/ai/ai_consent.dart';
 import 'package:nexgen_command/models/commercial/commercial_brand_profile.dart';
 import 'package:nexgen_command/models/commercial/commercial_event.dart';
@@ -80,13 +81,14 @@ class EventLuminaService {
 
     final text = _extractText(result.data);
     if (text == null || text.trim().isEmpty) {
-      throw const EventLuminaException('Lumina returned an empty response');
+      throw const EventLuminaException(
+          '$kAssistantName returned an empty response');
     }
 
     final parsed = _parseSuggestions(text);
     if (parsed.isEmpty) {
       throw const EventLuminaException(
-          'Lumina did not return any usable suggestions');
+          '$kAssistantName did not return any usable suggestions');
     }
     return parsed;
   }

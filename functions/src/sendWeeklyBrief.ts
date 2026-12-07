@@ -16,6 +16,12 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import * as admin from "firebase-admin";
 import * as https from "https";
 
+import {
+  ASSISTANT_NAME,
+  LEGACY_PRODUCT_NAME,
+  PRODUCT_NAME,
+} from "./branding";
+
 // admin.initializeApp() is called in index.js — do not call again here.
 
 // ---------------------------------------------------------------------------
@@ -34,7 +40,9 @@ interface AutopilotEventDoc {
 // ---------------------------------------------------------------------------
 
 const SYSTEM_PROMPT =
-  "You are Lumina, the AI behind a smart LED lighting app. " +
+  `You are ${ASSISTANT_NAME}, the AI behind ${PRODUCT_NAME}, a smart LED lighting app. ` +
+  `You were previously called ${LEGACY_PRODUCT_NAME} and still answer to that name, ` +
+  "but never use the old name yourself. " +
   "Write a 1-2 sentence push notification body for a weekly schedule preview. " +
   "Address the user by first name. Mention 2-3 specific highlights from the " +
   "event list (game days, holidays, special events). Keep it under 120 characters " +

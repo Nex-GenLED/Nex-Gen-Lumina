@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_colors.dart';
 import 'package:nexgen_command/app_router.dart';
 import 'package:nexgen_command/features/schedule/schedule_providers.dart';
@@ -104,7 +105,7 @@ class EventsScreen extends ConsumerWidget {
           'Create events to sync your lighting with your marketing '
           'calendar. Lights can automatically activate your event '
           'theme on the start date and revert when it ends.\n\n'
-          'Lumina AI can suggest brand-aligned lighting designs based '
+          '$kAssistantName can suggest brand-aligned lighting designs based '
           'on your event description.',
           style: TextStyle(color: NexGenPalette.textMedium),
         ),

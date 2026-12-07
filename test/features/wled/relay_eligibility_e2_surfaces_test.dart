@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexgen_command/app_providers.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/ai/lumina_command.dart';
 import 'package:nexgen_command/features/ai/lumina_conversation_driver.dart';
 import 'package:nexgen_command/features/design/design_models.dart';
@@ -131,7 +132,7 @@ void main() {
       expect(report.ok, isFalse);
       expect(report.wire, SpineWriteResult.noDevice);
       expect(report.message, kNoBridgeAwayMessage);
-      expect(report.message, contains('Lumina Bridge'));
+      expect(report.message, contains(kBridgeName));
       expect(report.message, isNot(contains("remote access isn't set up")));
       expect(report.message, isNot(contains("Couldn't reach")));
     });
@@ -194,7 +195,7 @@ void main() {
         outcome,
       );
       expect(reply, startsWith("I couldn't turn your lights off"));
-      expect(reply, contains('requires a Lumina Bridge'));
+      expect(reply, contains('requires a $kBridgeName'));
       expect(reply, isNot(contains("remote access isn't set up")));
     });
   });

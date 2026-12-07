@@ -41,6 +41,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/design/design_layout_fit.dart';
 import 'package:nexgen_command/features/design/design_models.dart';
 import 'package:nexgen_command/features/design/manual_editor/design_apply.dart'
@@ -556,17 +557,17 @@ String designScheduleAnimatedMessage(String name) =>
     'yet. Pick a still design, or save a still version.';
 
 String designScheduleUnstampedMessage(String name) =>
-    '"$name" was saved before Lumina recorded your roofline layout, so it '
+    '"$name" was saved before $kProductName recorded your roofline layout, so it '
     "can't be scheduled yet. Open the design, save it again, and then "
     'schedule it.';
 
 String designScheduleOffLanMessage(String name) =>
-    '"$name" can only be scheduled from your home network, because Lumina '
+    '"$name" can only be scheduled from your home network, because $kProductName '
     "checks it against your controller's layout first. Connect to your home "
     'Wi-Fi and try again.';
 
 String designScheduleFirmwareUnreadableMessage(String name) =>
-    "Lumina couldn't read your controller's firmware version, so \"$name\" "
+    "$kProductName couldn't read your controller's firmware version, so \"$name\" "
     "wasn't scheduled. Try again in a moment.";
 
 String designScheduleFirmwareUnprovenMessage(String name, String ver) =>
@@ -650,7 +651,7 @@ String designApiPresetMalformedMessage(String name) =>
 /// stored copy, its hash record and its timer row are left exactly as they
 /// were and the next sync checks again.
 String designApiPresetCouldNotVerifyMessage(String name) =>
-    "Lumina couldn't check \"$name\" against your controller just now, so it "
+    "$kProductName couldn't check \"$name\" against your controller just now, so it "
     'was left exactly as it is. It will be checked again on the next sync.';
 
 String designApiPresetLayoutChangedMessage(String name) =>

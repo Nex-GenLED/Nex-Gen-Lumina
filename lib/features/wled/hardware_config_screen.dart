@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/widgets/glass_app_bar.dart';
 import 'package:nexgen_command/theme.dart';
 import 'package:nexgen_command/features/discovery/device_discovery.dart';
@@ -435,7 +436,7 @@ class _HardwareConfigScreenState extends ConsumerState<HardwareConfigScreen> {
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Setting Color Order to RGB matches the Lumina default and fixes color accuracy issues.',
+                        'Setting Color Order to RGB matches the $kProductName default and fixes color accuracy issues.',
                         style: TextStyle(fontSize: 13),
                       ),
                     ),

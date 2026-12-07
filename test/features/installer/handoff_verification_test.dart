@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/installer/connection_method_resolver.dart';
 import 'package:nexgen_command/features/installer/connection_method_verification.dart';
 import 'package:nexgen_command/features/installer/handoff_screen.dart';
@@ -514,7 +515,8 @@ void main() {
         resolver: resolver,
         onNext: (_) {},
       );
-      expect(find.text('How should Lumina handle changes?'), findsNothing);
+      expect(find.text('How should $kAssistantName handle changes?'),
+          findsNothing);
       expect(find.text('Full auto-pilot'), findsNothing);
       expect(find.text('Simple Mode'), findsNothing);
       expect(find.text('Simple Mode Features:'), findsNothing);

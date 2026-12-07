@@ -17,6 +17,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_router.dart';
 import 'package:nexgen_command/features/autopilot/autopilot_schedule_generator.dart';
 import 'package:nexgen_command/features/autopilot/services/autopilot_event_repository.dart';
@@ -138,7 +139,7 @@ class _FirstWeekRevealScreenState
                         ),
                         const SizedBox(height: 8),
                         const Text(
-                          'Here\'s what Lumina built for you. '
+                          'Here\'s what $kAssistantName built for you. '
                           'Tap any block to review or edit it.',
                           style: TextStyle(
                             color: NexGenPalette.textMedium,

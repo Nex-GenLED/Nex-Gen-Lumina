@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:nexgen_command/branding.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:http/http.dart' as http;
@@ -909,7 +910,7 @@ class SyncEventBackgroundWorker {
     final svc = _service;
     if (svc is AndroidServiceInstance) {
       svc.setForegroundNotificationInfo(
-        title: 'Lumina Sync Active',
+        title: '$kProductName Sync Active',
         content: content,
       );
     }

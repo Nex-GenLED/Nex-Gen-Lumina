@@ -33,6 +33,7 @@ import * as admin from "firebase-admin";
 
 import { sendEmail } from "./messaging-helpers";
 import { dealerContactFields, lookupDealerContact } from "./dealerContact";
+import { PRODUCT_NAME, PRODUCT_SHORT_NAME } from "./branding";
 
 // admin.initializeApp() is called in index.js — do not call again here.
 
@@ -73,19 +74,19 @@ function buildWelcomeEmail(params: {
   const { displayName, email, resetLink } = params;
   const firstName = displayName.split(" ")[0] || "there";
 
-  const subject = "Set up your Nex-Gen LED Lumina account";
+  const subject = `Set up your ${PRODUCT_NAME} account`;
 
   const text = [
     `Hi ${firstName},`,
     "",
-    "Welcome to Nex-Gen LED! Your Lumina account is ready and just needs a password.",
+    `Welcome to Nex-Gen LED! Your ${PRODUCT_SHORT_NAME} account is ready and just needs a password.`,
     "",
     "Set your password using this link:",
     resetLink,
     "",
     `(This link is tied to ${email}. If you didn't expect this email, you can safely ignore it.)`,
     "",
-    "Once your password is set, download Lumina to control your lights:",
+    `Once your password is set, download ${PRODUCT_SHORT_NAME} to control your lights:`,
     `  • iPhone: ${APP_STORE_URL}`,
     `  • Android: ${PLAY_STORE_URL}`,
     "",
@@ -101,7 +102,7 @@ function buildWelcomeEmail(params: {
     <h1 style="color:#00B7C2; font-size:24px; margin:0 0 16px 0;">Welcome to Nex-Gen LED</h1>
     <p style="font-size:16px; line-height:1.5;">Hi ${firstName},</p>
     <p style="font-size:16px; line-height:1.5;">
-      Your Lumina account is ready and just needs a password.
+      Your ${PRODUCT_SHORT_NAME} account is ready and just needs a password.
     </p>
 
     <div style="text-align:center; margin:28px 0;">
@@ -113,7 +114,7 @@ function buildWelcomeEmail(params: {
       this email, you can safely ignore it.
     </p>
 
-    <h3 style="font-size:14px; color:#1a1a1a; margin:32px 0 12px 0;">Once your password is set, download Lumina:</h3>
+    <h3 style="font-size:14px; color:#1a1a1a; margin:32px 0 12px 0;">Once your password is set, download ${PRODUCT_SHORT_NAME}:</h3>
     <div style="margin:8px 0;">
       <a href="${APP_STORE_URL}" style="display:inline-block; background:#1a1a1a; color:#ffffff; text-decoration:none; padding:12px 18px; border-radius:8px; font-size:14px; font-weight:600; margin-right:8px;">iPhone</a>
       <a href="${PLAY_STORE_URL}" style="display:inline-block; background:#1a1a1a; color:#ffffff; text-decoration:none; padding:12px 18px; border-radius:8px; font-size:14px; font-weight:600;">Android</a>
