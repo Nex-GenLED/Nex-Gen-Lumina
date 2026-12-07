@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_providers.dart';
 import 'package:nexgen_command/app_version.dart';
 import 'package:nexgen_command/auth/auth_manager.dart';
@@ -343,13 +344,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const Icon(Icons.hub,
                             size: 60, color: Colors.cyanAccent),
                         const SizedBox(height: 12),
-                        Text(
-                          'LUMINA',
-                          style: GoogleFonts.montserrat(
-                            fontSize: 40,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                            letterSpacing: 1.2,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            kProductName.toUpperCase(),
+                            style: GoogleFonts.montserrat(
+                              fontSize: 40,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                              letterSpacing: 1.2,
+                            ),
                           ),
                         ),
                       ],
@@ -474,7 +478,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               child: _loading
                                   ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
                                   : Text(
-                                      'ENTER LUMINA',
+                                      'ENTER ${kProductShortName.toUpperCase()}',
                                       style: GoogleFonts.montserrat(fontWeight: FontWeight.w800, color: Colors.black, letterSpacing: 1.2),
                                     ),
                             ),

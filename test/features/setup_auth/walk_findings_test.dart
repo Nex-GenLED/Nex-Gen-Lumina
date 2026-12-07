@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexgen_command/app_router.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/auth/account_session.dart';
 import 'package:nexgen_command/features/auth/link_account_screen.dart';
 import 'package:nexgen_command/features/ble/device_setup_page.dart';
@@ -400,7 +401,8 @@ void main() {
             .join(' ');
         expect(copy, isNot(contains('Auto-Pilot tab')));
         if (kAutopilotVisible) {
-          expect(copy, contains('Lumina AI card in the Schedule tab'));
+          expect(copy,
+              contains('$kAssistantName card in the Schedule tab'));
         } else {
           // Build 119: Autopilot is hidden, so the copy must not send the
           // customer looking for its switch; it points at what exists.

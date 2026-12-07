@@ -19,6 +19,7 @@
 
 import 'package:flutter/foundation.dart';
 
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/game_day/game_day_server_status.dart';
 import 'package:nexgen_command/features/game_day/gate_status.dart';
 import 'package:nexgen_command/utils/time_format.dart';
@@ -116,7 +117,7 @@ GameDayRunCopy gameDayRunCopy({
             if (preflightReasonCopy(r) != null) preflightReasonCopy(r)!,
       ];
       return GameDayRunCopy('Game Day runs from this phone', [
-        'Your lights change for the game when the Lumina app is open at home.',
+        'Your lights change for the game when the $kProductName app is open at home.',
         if (status.staleAt(now))
           'Our servers have not checked in for a while, so this phone is '
               'running Game Day for now.',

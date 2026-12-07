@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexgen_command/app_providers.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/design/design_layout_stamp.dart';
 import 'package:nexgen_command/features/design/design_models.dart';
 import 'package:nexgen_command/features/design/design_providers.dart';
@@ -166,8 +167,10 @@ void main() {
     expect(handedBack, 0);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('"Painted" is a per-pixel design'), findsOneWidget);
-    expect(find.textContaining('saved before Lumina recorded your roofline '
-        'layout'), findsOneWidget);
+    expect(
+        find.textContaining('saved before $kProductName recorded your '
+            'roofline layout'),
+        findsOneWidget);
     expect(find.byKey(const ValueKey('per-pixel-choose-another')),
         findsOneWidget);
   });

@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/theme.dart';
 
 /// Key for tracking tour completion
@@ -476,7 +477,7 @@ List<TourStep> getDefaultTourSteps() {
     // Welcome
     const TourStep(
       id: 'welcome',
-      title: 'Welcome to Lumina',
+      title: 'Welcome to $kProductName',
       description: 'Let\'s take a quick tour of your new lighting control system. '
           'This will only take a minute and will help you get the most out of your premium outdoor lighting.',
       icon: Icons.auto_awesome,
@@ -550,12 +551,12 @@ List<TourStep> getDefaultTourSteps() {
     // Lumina AI
     const TourStep(
       id: 'lumina_ai',
-      title: 'Meet Lumina',
-      description: 'Your AI lighting assistant. Just tell Lumina what you want:\n\n'
+      title: 'Meet $kAssistantName',
+      description: 'Your AI lighting assistant. Just tell $kAssistantName what you want:\n\n'
           '"Set my lights to Chiefs colors"\n'
           '"Make it look like Christmas"\n'
           '"Something warm and relaxing"\n\n'
-          'Lumina learns your preferences over time.',
+          '$kAssistantName learns your preferences over time.',
       icon: Icons.auto_awesome,
       tooltipAlignment: Alignment.topCenter,
     ),
@@ -576,8 +577,8 @@ List<TourStep> getDefaultTourSteps() {
     const TourStep(
       id: 'complete',
       title: 'You\'re All Set!',
-      description: 'You now know the essentials of controlling your Lumina lighting system. '
-          'Explore the app to discover more features, and remember - Lumina AI is always here to help.\n\n'
+      description: 'You now know the essentials of controlling your $kProductName lighting system. '
+          'Explore the app to discover more features, and remember - $kAssistantName is always here to help.\n\n'
           'Enjoy your beautiful new lights!',
       icon: Icons.celebration,
       tooltipAlignment: Alignment.center,
@@ -608,7 +609,7 @@ class TourLaunchButton extends ConsumerWidget {
         style: TextStyle(color: Colors.white),
       ),
       subtitle: Text(
-        'Learn about all Lumina features',
+        'Learn about all $kProductName features',
         style: TextStyle(color: Colors.white.withValues(alpha: 0.6)),
       ),
       trailing: const Icon(Icons.arrow_forward_ios, color: Colors.white54, size: 16),

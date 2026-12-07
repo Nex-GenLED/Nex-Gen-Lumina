@@ -30,6 +30,7 @@
 
 import 'dart:async';
 
+import 'package:nexgen_command/branding.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -607,7 +608,7 @@ class _GameDayAutopilotSectionState
                       ),
                     ),
                     Text(
-                      'Your lights change for the game when the Lumina app is open at home, about 30 min before kickoff, and go back to normal after the final.',
+                      'Your lights change for the game when the $kProductName app is open at home, about 30 min before kickoff, and go back to normal after the final.',
                       style: TextStyle(
                         color: Colors.grey.shade500,
                         fontSize: 11,

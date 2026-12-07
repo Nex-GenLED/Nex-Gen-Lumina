@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/schedule/widgets/ladder_repair_banner.dart';
 import 'package:nexgen_command/features/wled/base_ladder_repair.dart';
 import 'package:nexgen_command/features/wled/base_ladder_repair_providers.dart';
@@ -42,7 +43,7 @@ void main() {
       expect(c.title, 'We fixed your everyday lighting');
       final all = c.lines.join(' ');
       expect(all, contains('On and Low settings'));
-      expect(all, contains('Lumina Blue'));
+      expect(all, contains(kBrandBlueName));
       expect(all, contains('kept a copy'));
       expect(all, isNot(contains('preset')));
       expect(all, isNot(contains('1')));
@@ -54,7 +55,7 @@ void main() {
       final all = c.lines.join(' ');
       expect(all, contains('Off setting would have left some lights on'));
       expect(all, contains('Off now turns every channel off'));
-      expect(all, isNot(contains('Lumina Blue')));
+      expect(all, isNot(contains(kBrandBlueName)));
     });
 
     test('three settings read as a list', () {

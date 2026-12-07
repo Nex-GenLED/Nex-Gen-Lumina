@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_router.dart';
 import 'package:nexgen_command/features/auth/account_session.dart';
 import 'package:nexgen_command/features/auth/sign_out_button.dart';
@@ -188,7 +189,7 @@ class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
           ),
           const SizedBox(height: 40),
           Text(
-            'Welcome to Lumina, $firstName!',
+            'Welcome to $kProductName, $firstName!',
             style: const TextStyle(
               color: Colors.white,
               fontSize: 26,
@@ -206,10 +207,10 @@ class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
             kAutopilotVisible
                 ? 'Your lights are ready to go. Autopilot can take over your '
                     'schedule with seasonal themes, game day colors, and holiday '
-                    'displays — turn it on with the Autopilot switch on the Lumina AI '
+                    'displays — turn it on with the Autopilot switch on the $kAssistantName '
                     'card in the Schedule tab whenever you\'re ready.'
                 : 'Your lights are ready to go. Build your week from the '
-                    'Schedule tab, set up your teams in Game Day, and ask Lumina '
+                    'Schedule tab, set up your teams in Game Day, and ask $kAssistantName '
                     'for a look whenever you\'re ready.',
             key: const ValueKey('first-run-welcome-copy'),
             style: const TextStyle(color: NexGenPalette.textMedium, fontSize: 15, height: 1.5),
@@ -352,7 +353,7 @@ class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
           const SizedBox(height: 20),
           const Text(
             'Your phone needs location permission before an app can read '
-            'the name of the Wi-Fi network you\'re on. Lumina uses it to '
+            'the name of the Wi-Fi network you\'re on. $kProductName uses it to '
             'tell when you\'re home, so it can control your lights directly '
             'instead of through the cloud. It also sets your controller\'s '
             'location so sunrise and sunset schedules turn on at the right '
@@ -503,7 +504,7 @@ class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
             kAutopilotVisible
                 ? 'Your installer has set up your preferences. You can adjust them '
                     'from the System tab, and turn on Autopilot with the switch on '
-                    'the Lumina AI card in the Schedule tab whenever you\'re ready.'
+                    'the $kAssistantName card in the Schedule tab whenever you\'re ready.'
                 : 'Your installer has set up your preferences. You can adjust them '
                     'from the System tab whenever you\'re ready.',
             key: const ValueKey('first-run-done-copy'),

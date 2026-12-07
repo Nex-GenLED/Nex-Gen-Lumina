@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/sales/models/dealer_messaging_config.dart';
 import 'package:nexgen_command/features/sales/sales_providers.dart';
 import 'package:nexgen_command/features/sales/services/dealer_messaging_config_service.dart';
@@ -252,7 +253,7 @@ class _DealerMessagingConfigScreenState
           _ConfigToggle(
             title: 'Install Complete Email',
             subtitle:
-                'Sent when the job is marked complete with Lumina download links',
+                'Sent when the job is marked complete with $kProductName download links',
             value: _sendInstallCompleteEmail,
             onChanged: (v) => setState(() => _sendInstallCompleteEmail = v),
           ),

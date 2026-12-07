@@ -2,17 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexgen_command/app_providers.dart';
 import 'package:nexgen_command/app_router.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/ai/ai_consent.dart';
 import 'package:nexgen_command/features/ai/ai_consent_sheet.dart';
 
 /// Shown when a grant could not be saved. The request is not sent.
 const String kAiConsentSaveFailed =
-    "Couldn't turn on Lumina AI. Check your connection and try again.";
+    "Couldn't turn on $kAssistantName. Check your connection and try again.";
 
 /// Shown when switching off could not be saved to the account. Lumina AI is
 /// still off on this phone.
 const String kAiConsentRevokeNotSaved =
-    "Lumina AI is off on this phone. We couldn't save that to your account "
+    "$kAssistantName is off on this phone. We couldn't save that to your account "
     'yet, so it stays off here until you turn it back on.';
 
 /// Binds [AiConsentGate] to the signed-in app shell. It mirrors the

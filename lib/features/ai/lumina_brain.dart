@@ -37,6 +37,7 @@ import 'package:nexgen_command/features/discovery/device_discovery.dart';
 import 'package:nexgen_command/features/wled/wled_providers.dart';
 import 'dart:convert';
 import 'package:nexgen_command/features/schedule/solar_scheduling_feature_flag.dart';
+import 'package:nexgen_command/branding.dart';
 
 /// Strings proposal item 7 (docs/overhaul-2026-10/APP_STRINGS_PROPOSAL.md,
 /// FACTS T-F2): customers never update firmware, so the reply says what is
@@ -75,7 +76,7 @@ class LuminaBrain {
 
   /// Safe deflection response for extraction / jailbreak attempts.
   static String _safeDeflectResponse() =>
-      "I'm Lumina — I'm here to help with your lighting. "
+      "I'm $kAssistantName — I'm here to help with your lighting. "
       "What can I light up for you today?";
 
   /// "What powers you?"-style questions. These used to be deflected like a
@@ -96,7 +97,7 @@ class LuminaBrain {
 
   @visibleForTesting
   static const String providerAnswer =
-      "I'm Lumina, Nex-Gen's lighting assistant. I'm built on Claude, an AI "
+      "I'm $kAssistantName, Nex-Gen's lighting assistant. I'm built on Claude, an AI "
       'model made by Anthropic.';
 
   /// The on-phone answer chat() gives before any cloud call. Extraction
@@ -206,7 +207,7 @@ class LuminaBrain {
         'summer' => 'Try "warm summer night"',
         'autumn' => 'Try "cozy autumn glow"',
         'winter' => 'Try "cool winter sparkle"',
-        _ => 'Ask Lumina anything…',
+        _ => 'Ask $kAssistantName anything…',
       };
 
   /// Sends a conversational request enriched with context.
@@ -1833,11 +1834,19 @@ Rules:
       'color', 'colour', 'effect', 'mode', 'theme', 'vibe', 'vibes',
       'lumina', 'house', 'roofline', 'home', 'whole', 'all', 'just', 'only',
     };
+    // The assistant's own names, current and previous ("beyond", "beyond ai",
+    // "nex-gen beyond", "lumina"), are scaffolding too: never report a word
+    // of them back as not recognised.
+    final nameWords = <String>{
+      ...kAssistantAddressTokens,
+      for (final phrase in kAssistantAddressPhrases)
+        ...phrase.split(RegExp(r'[^\w]+')),
+    };
     final colourWords = LocalCommandParser.knownColorWords;
     final understood = <String>[];
     final unknown = <String>[];
     for (final w in words) {
-      if (known.contains(w)) continue;
+      if (known.contains(w) || nameWords.contains(w)) continue;
       if (colourWords.contains(w) ||
           _motionPattern.hasMatch(w) ||
           hasExplicitSportsKeyword(w) ||

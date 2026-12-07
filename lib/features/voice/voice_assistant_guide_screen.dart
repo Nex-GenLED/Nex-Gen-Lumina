@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/scenes/scene_providers.dart';
 import 'package:nexgen_command/features/voice/widgets/siri_button.dart';
 import 'package:nexgen_command/widgets/glass_app_bar.dart';
@@ -11,7 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// FACTS T-VA1): the hero names the two things that work.
 const String kVoiceGuideHeroText =
     'Say "Hey Siri, [your phrase]" to put a saved look on your lights. '
-    'On Android, long-press the Lumina icon for shortcuts.';
+    'On Android, long-press the $kProductName icon for shortcuts.';
 
 /// The iPhone hero drops the Android sentence: App Review flags another
 /// platform's name in an iOS app (2.3.10).
@@ -21,7 +22,7 @@ const String kVoiceGuideHeroTextIos =
 /// The Android App Shortcuts box, without the assistant-linking sentence it
 /// used to carry (item 3 removes the advertising, not the shortcuts).
 const String kAppShortcutsText =
-    'Long-press the Lumina app icon to access quick shortcuts without linking.';
+    'Long-press the $kProductShortName app icon to access quick shortcuts without linking.';
 
 /// Screen that guides users through setting up voice assistant integration.
 ///

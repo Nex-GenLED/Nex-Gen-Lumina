@@ -11,6 +11,12 @@ const {
   getUserScenes,
 } = require('../utils/firebase');
 
+// Product display name. Mirror of functions/src/branding.ts and
+// lib/branding.dart (this package cannot import either) — change together.
+// DISPLAY text only: the 'lumina-main' endpoint id is an identifier and must
+// not be derived from it.
+const PRODUCT_NAME = 'Nex-Gen Beyond';
+
 /**
  * Handle discovery request from Alexa.
  * Returns a list of endpoints (devices) that the user can control.
@@ -36,7 +42,7 @@ async function handleDiscovery(request) {
     // Main lighting system endpoint
     endpoints.push({
       endpointId: 'lumina-main',
-      manufacturerName: 'Nex-Gen Lumina',
+      manufacturerName: PRODUCT_NAME,
       friendlyName: propertyName,
       description: 'Permanent outdoor LED lighting system',
       displayCategories: ['LIGHT'],
@@ -90,7 +96,7 @@ async function handleDiscovery(request) {
 
       endpoints.push({
         endpointId: `scene-${scene.id}`,
-        manufacturerName: 'Nex-Gen Lumina',
+        manufacturerName: PRODUCT_NAME,
         friendlyName: scene.name,
         description: `Lighting scene: ${scene.name}`,
         displayCategories: ['SCENE_TRIGGER'],

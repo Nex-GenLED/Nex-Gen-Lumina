@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/installer/installer_providers.dart';
 import 'package:nexgen_command/features/installer/staff_auth_telemetry.dart';
 import 'package:nexgen_command/models/dealer_code.dart';
@@ -2310,7 +2311,7 @@ class _InstallerSetupWizardState extends ConsumerState<InstallerSetupWizard> {
             TextButton(
               onPressed: () {
                 // Copy all credentials to clipboard
-                final credentials = 'Lumina App Login\n\nEmail: $email\nTemporary Password: $tempPassword\n\nPlease change your password after first login.';
+                final credentials = '$kProductName App Login\n\nEmail: $email\nTemporary Password: $tempPassword\n\nPlease change your password after first login.';
                 Clipboard.setData(ClipboardData(text: credentials));
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(

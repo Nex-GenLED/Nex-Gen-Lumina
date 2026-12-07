@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_colors.dart';
 import 'package:nexgen_command/app_theme.dart';
 
@@ -99,7 +100,7 @@ class _CommercialProBannerState extends State<CommercialProBanner> {
                   ),
                   SizedBox(height: 4),
                   Text(
-                    'A Lumina Commercial subscription is coming \u2014 '
+                    'A $kProductName Commercial subscription is coming \u2014 '
                     'set up now to be grandfathered.',
                     style: TextStyle(
                       color: NexGenPalette.textMedium,

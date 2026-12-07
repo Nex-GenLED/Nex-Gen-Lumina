@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_router.dart';
 import 'package:nexgen_command/features/auth/account_session.dart';
 import 'package:nexgen_command/features/auth/sign_out_button.dart';
@@ -210,7 +211,7 @@ class _ForcedPasswordResetScreenState
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        'LUMINA',
+                        kProductName.toUpperCase(),
                         style: TextStyle(
                           fontFamily: GoogleFonts.exo2().fontFamily,
                           fontSize: 40,
@@ -236,7 +237,7 @@ class _ForcedPasswordResetScreenState
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
-                              'Welcome to Lumina!',
+                              'Welcome to $kProductName!',
                               style: TextStyle(
                                 fontFamily: GoogleFonts.exo2().fontFamily,
                                 fontSize: 22,

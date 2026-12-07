@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/theme.dart';
 import 'package:nexgen_command/features/ai/lumina_brain.dart';
 import 'package:nexgen_command/features/ai/lumina_conversation_actions.dart';
@@ -720,7 +721,7 @@ class _LuminaSheetBodyState extends ConsumerState<_LuminaSheetBody>
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  '${_greeting()} — Lumina',
+                  '${_greeting()} — $kAssistantName',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: _kFrost,
                       ),
@@ -821,8 +822,11 @@ class _LuminaSheetBodyState extends ConsumerState<_LuminaSheetBody>
             builder: (context, child) {
               return Opacity(
                 opacity: 0.6 + _pulseAnim.value * 0.4,
+                // Short name: the sheet header above already carries the
+                // assistant's full name, and this line must stay on one line
+                // at 2.0x bold text (lumina_text_scale_test).
                 child: Text(
-                  'Lumina is listening...',
+                  '$kProductShortName is listening...',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: NexGenPalette.cyan,
                         fontWeight: FontWeight.w600,
@@ -937,7 +941,7 @@ class _LuminaSheetBodyState extends ConsumerState<_LuminaSheetBody>
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: Text(
-                        'Lumina',
+                        kAssistantName,
                         style:
                             Theme.of(context).textTheme.titleMedium?.copyWith(
                                   color: _kFrost,

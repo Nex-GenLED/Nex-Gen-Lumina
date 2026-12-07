@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/ai/lumina_command.dart';
 import 'package:nexgen_command/features/ai/local_command_parser.dart';
 import 'package:nexgen_command/features/ai/cloud_ai_processor.dart';
@@ -341,6 +342,26 @@ class LuminaCommandRouter {
         .toList();
   }
 
+  // The assistant's names as the user may type or say them, current and
+  // previous ("beyond", "beyond ai", "nex gen beyond", "lumina"), tokenised
+  // the same way as a message. A message that is only one of these is a
+  // status probe.
+  static final Set<String> _assistantNames = <String>{
+    ...kAssistantAddressTokens,
+    for (final phrase in kAssistantAddressPhrases) _tokens(phrase).join(' '),
+  };
+
+  // Every word of those names. Like [_ackFillers], they may sit alongside an
+  // ack or greeting word ("thanks beyond", "hi nex-gen beyond") without
+  // disqualifying the message. They never make a message an ack or greeting
+  // on their own, so a command that merely contains one still routes on.
+  static final Set<String> _assistantNameWords = <String>{
+    for (final name in _assistantNames) ...name.split(' '),
+  };
+
+  static bool _isFiller(String word) =>
+      _ackFillers.contains(word) || _assistantNameWords.contains(word);
+
   static bool _isConversationalAck(String prompt) {
     final lower = prompt.trim().toLowerCase();
     if (lower.isEmpty) return false;
@@ -358,7 +379,7 @@ class LuminaCommandRouter {
     for (final word in words) {
       if (_ackWords.contains(word)) {
         hasAck = true;
-      } else if (!_ackFillers.contains(word)) {
+      } else if (!_isFiller(word)) {
         return false;
       }
     }
@@ -376,14 +397,18 @@ class LuminaCommandRouter {
     for (final phrase in _statusPhrases) {
       if (lower.contains(phrase)) return true;
     }
-    if (words.length == 1 && words.first == 'lumina') return true;
+    for (final phrase in kAssistantAddressPhrases) {
+      if (lower.contains('$phrase?')) return true;
+    }
+    // The assistant's name and nothing else ("lumina", "beyond", "beyond ai").
+    if (_assistantNames.contains(words.join(' '))) return true;
 
     // Whole-word greeting match — every token must be a greeting or filler.
     bool hasGreeting = false;
     for (final word in words) {
       if (_greetingWords.contains(word)) {
         hasGreeting = true;
-      } else if (!_ackFillers.contains(word)) {
+      } else if (!_isFiller(word)) {
         return false;
       }
     }

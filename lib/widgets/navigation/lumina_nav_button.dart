@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/theme.dart';
+import 'package:nexgen_command/widgets/navigation/brand_button_tile.dart';
 
 /// Enhanced center dock button for Lumina with:
 /// - Quick tap: opens sheet in compact mode
@@ -126,15 +128,12 @@ class _LuminaNavButtonState extends State<LuminaNavButton>
                   mainAxisAlignment: MainAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Microphone while listening, otherwise the assistant
-                    // glyph (a built-in icon; no bundled raster).
                     if (widget.isListening)
                       const Icon(Icons.mic, color: NexGenPalette.cyan, size: 32)
                     else
-                      const Icon(
-                        Icons.auto_awesome_rounded,
-                        color: NexGenPalette.cyan,
+                      const BrandButtonTile(
                         size: 32,
+                        fallbackColor: NexGenPalette.cyan,
                       ),
                     const SizedBox(height: 4),
                     // +120 large-text slice: the button is a fixed 84 pt
@@ -144,7 +143,7 @@ class _LuminaNavButtonState extends State<LuminaNavButton>
                     MediaQuery.withClampedTextScaling(
                       maxScaleFactor: 1.3,
                       child: Text(
-                        widget.isListening ? 'Listening...' : 'Lumina',
+                        widget.isListening ? 'Listening...' : kProductShortName,
                         maxLines: 2,
                         textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,

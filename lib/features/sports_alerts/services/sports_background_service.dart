@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:nexgen_command/branding.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -63,7 +64,7 @@ Future<void> initialiseSportsBackgroundService() async {
       autoStart: false,
       autoStartOnBoot: false,
       isForegroundMode: true,
-      initialNotificationTitle: 'Lumina Sports Watch',
+      initialNotificationTitle: '$kProductName Sports Watch',
       initialNotificationContent: 'Starting up...',
       notificationChannelId: _kNotificationChannelId,
       foregroundServiceNotificationId: _kForegroundNotificationId,
@@ -488,7 +489,7 @@ class _PollingInterval {
 void _updateNotification(ServiceInstance service, String content) {
   if (service is AndroidServiceInstance) {
     service.setForegroundNotificationInfo(
-      title: 'Lumina Sports Watch',
+      title: '$kProductName Sports Watch',
       content: content,
     );
   }

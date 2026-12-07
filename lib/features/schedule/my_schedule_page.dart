@@ -7,6 +7,7 @@
 //   • Lumina AI wired to calendarScheduleProvider — changes now actually apply
 //   • Pending changes preview with Apply / Discard before committing
 
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/wled/wled_effects_catalog.dart';
 import 'dart:ui';
 
@@ -1084,7 +1085,7 @@ class _PendingPreviewSheet extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Lumina wants to schedule $count design${count == 1 ? '' : 's'} '
+                      '$kAssistantName wants to schedule $count design${count == 1 ? '' : 's'} '
                       'across $count night${count == 1 ? '' : 's'}',
                       style:
                           Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -3293,7 +3294,7 @@ class _LuminaAICardState extends ConsumerState<_LuminaAICard>
       if (result == null || result.changes.isEmpty) {
         setState(() {
           _lastResponse = result?.message ??
-              "Lumina couldn't find specific dates to update. Try something like "
+              "$kAssistantName couldn't find specific dates to update. Try something like "
               '"every Friday in April" or "turn off December 1st".';
         });
         return;
@@ -3383,7 +3384,7 @@ class _LuminaAICardState extends ConsumerState<_LuminaAICard>
                       color: Colors.black, size: 16),
                 ),
                 const SizedBox(width: 8),
-                Text('Lumina AI',
+                Text(kAssistantName,
                     maxLines: 1,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
@@ -3781,7 +3782,7 @@ class _AutopilotOffInvitation extends StatelessWidget {
                   colors: [NexGenPalette.cyan, NexGenPalette.violet],
                 ).createShader(bounds),
                 child: Text(
-                  'Ask Lumina to fill your week',
+                  'Ask $kAssistantName to fill your week',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.w600,
@@ -3796,7 +3797,7 @@ class _AutopilotOffInvitation extends StatelessWidget {
                       size: 14, color: NexGenPalette.cyan.withValues(alpha: 0.6)),
                   const SizedBox(width: 4),
                   Text(
-                    'Use the Lumina AI bar above',
+                    'Use the $kAssistantName bar above',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: NexGenPalette.textMedium,
                         ),
@@ -3845,7 +3846,7 @@ class _AutopilotOffInvitation extends StatelessWidget {
                       size: 16, color: NexGenPalette.textMedium),
                   const SizedBox(width: 6),
                   Text(
-                    'Turn on Autopilot and let Lumina handle it',
+                    'Turn on Autopilot and let $kAssistantName handle it',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: NexGenPalette.textMedium,
                         ),
@@ -4001,9 +4002,9 @@ class _AutopilotGeneratingStateState
                     ? (genState.errorMessage ??
                         'Schedule generation failed. Please try again.')
                     : isFirstRun
-                        ? 'Lumina is crafting your first lighting plan based on '
+                        ? '$kAssistantName is crafting your first lighting plan based on '
                             'your holidays, teams, and preferences.'
-                        : 'Lumina is refreshing your weekly lighting plan.',
+                        : '$kAssistantName is refreshing your weekly lighting plan.',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: NexGenPalette.textMedium,

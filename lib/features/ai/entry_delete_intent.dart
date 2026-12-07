@@ -25,6 +25,7 @@
 // model, whose prompt carries this schema.
 
 import 'package:flutter/foundation.dart';
+import 'package:nexgen_command/branding.dart';
 
 /// What kind of schedule the customer asked to delete.
 enum EntryDeleteTarget {
@@ -223,7 +224,7 @@ class EntryDeleteIntent {
       '• "scope": "date" with "date" for one day ("tonight", "Friday", '
       '"November 20"); "range" with "startDate" and "endDate" for a span '
       '("this week", "Nov 20 through Nov 27"); "lumina_all" for everything '
-      'Lumina itself created ("everything you created / set up / added for '
+      '$kAssistantName itself created ("everything you created / set up / added for '
       'me", "all your entries", "the ones you made"); "unclear" when you '
       'cannot tell which day(s) — then ASK in `message` ("Which day\'s entries '
       'should I remove?") and leave every date null. NEVER guess a date.\n'

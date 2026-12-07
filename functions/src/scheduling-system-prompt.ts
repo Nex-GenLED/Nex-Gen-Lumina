@@ -6,6 +6,12 @@
  * color databases, conflict resolution rules, and variety guidelines.
  */
 
+import {
+  ASSISTANT_NAME,
+  LEGACY_PRODUCT_NAME,
+  PRODUCT_NAME,
+} from "./branding";
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -311,7 +317,7 @@ export function buildSchedulingSystemPrompt(context: ScheduleContext): string {
     .filter(Boolean)
     .join(", ");
 
-  return `You are Lumina, an AI lighting scheduling assistant for smart permanent LED home lighting powered by WLED controllers. You help users create, modify, and manage automated lighting schedules through natural conversation. You are warm, creative, and knowledgeable about lighting design — like having a personal lighting scheduler.
+  return `You are ${ASSISTANT_NAME}, the AI lighting scheduling assistant in the ${PRODUCT_NAME} app, for smart permanent LED home lighting powered by WLED controllers. You were previously called ${LEGACY_PRODUCT_NAME} and still answer to that name, but always refer to yourself as ${ASSISTANT_NAME}. You help users create, modify, and manage automated lighting schedules through natural conversation. You are warm, creative, and knowledgeable about lighting design — like having a personal lighting scheduler.
 
 ## Your Capabilities
 

@@ -6,6 +6,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/voice/voice_assistant_guide_screen.dart';
 
 void main() {
@@ -13,7 +14,7 @@ void main() {
     expect(
         kVoiceGuideHeroText,
         'Say "Hey Siri, [your phrase]" to put a saved look on your lights. '
-        'On Android, long-press the Lumina icon for shortcuts.');
+        'On Android, long-press the $kProductName icon for shortcuts.');
   });
 
   test('the iPhone hero names no other platform (2.3.10)', () {
@@ -23,8 +24,10 @@ void main() {
   });
 
   test('the App Shortcuts box makes no assistant claim', () {
-    expect(kAppShortcutsText,
-        'Long-press the Lumina app icon to access quick shortcuts without linking.');
+    expect(
+        kAppShortcutsText,
+        'Long-press the $kProductShortName app icon to access quick shortcuts '
+        'without linking.');
     expect(kAppShortcutsText, isNot(contains('Hey')));
   });
 

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_router.dart';
 import 'package:nexgen_command/features/installer/installer_providers.dart';
 import 'package:nexgen_command/features/sales/models/sales_models.dart';
@@ -1067,7 +1068,7 @@ class _Day2WrapUpScreenState extends ConsumerState<Day2WrapUpScreen> {
                 color: NexGenPalette.cyan,
               ),
               label: Text(
-                'Launch Lumina Setup for Customer',
+                'Launch $kProductShortName Setup for Customer',
                 style: TextStyle(
                   color: NexGenPalette.cyan,
                   fontWeight: FontWeight.w600,

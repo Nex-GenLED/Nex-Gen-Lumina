@@ -23,6 +23,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexgen_command/app_providers.dart';
+import 'package:nexgen_command/branding.dart';
 
 /// Bump when the provider or what is sent changes. Every account is asked
 /// again, because a grant for an older version does not open the gate.
@@ -151,13 +152,13 @@ class AiConsentRequiredException implements Exception {
 
 /// What Lumina says when a request needed the cloud and consent is not given.
 const String kAiConsentOffMessage =
-    "Lumina AI is off, so I can only do quick commands like 'turn on' or "
-    "'warm white'. You can turn Lumina AI on in Settings → Lumina AI.";
+    "$kAssistantName is off, so I can only do quick commands like 'turn on' or "
+    "'warm white'. You can turn $kAssistantName on in Settings → $kAssistantName.";
 
 /// What Lumina says when a request needed the cloud and nobody is signed in
 /// (the showroom demo).
 const String kAiSignInRequiredMessage =
-    'Lumina AI needs a Nex-Gen account. In the demo you can still use quick '
+    '$kAssistantName needs a Nex-Gen account. In the demo you can still use quick '
     "commands like 'turn on' or 'warm white'.";
 
 /// The gate. It is static because the chokepoints (LuminaAI._callClaude and

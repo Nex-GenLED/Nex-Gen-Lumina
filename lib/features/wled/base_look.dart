@@ -25,6 +25,8 @@
 // PURE DART. No Flutter imports, so the healer, schedule sync and tests share it
 // without a binding.
 
+import 'package:nexgen_command/branding.dart';
+
 /// The base look's red, green, blue and white channel values.
 const int kBaseLookRed = 0;
 const int kBaseLookGreen = 212;
@@ -35,7 +37,7 @@ const int kBaseLookWhite = 0;
 const int kBaseLookEffectId = 0;
 
 /// What the customer is told the base look is called.
-const String kBaseLookName = 'Lumina Blue';
+const String kBaseLookName = kBrandBlueName;
 
 /// The segment keys the base look WRITES.
 ///

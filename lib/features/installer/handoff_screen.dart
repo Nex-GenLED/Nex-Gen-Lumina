@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/theme.dart';
 import 'package:nexgen_command/features/feature_visibility.dart';
 import 'package:nexgen_command/features/simple/simple_providers.dart';
@@ -451,7 +452,7 @@ class _HandoffScreenState extends ConsumerState<HandoffScreen> {
                 // Hidden in build 119 with Autopilot (feature_visibility.dart);
                 // the draft keeps the default autonomy level.
                 if (kAutopilotVisible) ...[
-                _buildSectionLabel('How should Lumina handle changes?'),
+                _buildSectionLabel('How should $kAssistantName handle changes?'),
                 const SizedBox(height: 12),
                 _buildAutonomyTile(
                   level: 0,

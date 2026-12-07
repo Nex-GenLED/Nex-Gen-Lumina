@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_providers.dart';
 import 'package:nexgen_command/theme.dart';
 
@@ -92,7 +93,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                 children: [
                   const Icon(Icons.lock_reset, size: 52, color: Colors.cyanAccent),
                   const SizedBox(height: 10),
-                  Text('LUMINA', style: GoogleFonts.montserrat(fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 1.1)),
+                  FittedBox(fit: BoxFit.scaleDown, child: Text(kProductName.toUpperCase(), style: GoogleFonts.montserrat(fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 1.1))),
                   const SizedBox(height: 4),
                   Text('POWERED BY NEX-GEN', style: GoogleFonts.montserrat(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.cyanAccent, letterSpacing: 2.0)),
                   const SizedBox(height: 24),

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_providers.dart';
 
 /// Relay eligibility — does this account have a Lumina Bridge at all?
@@ -224,7 +225,7 @@ String relayUnreachableMessage({
 }) {
   final age = bridgeFreshness(bridge, now: now);
   if (age == null || age < kBridgeStaleAfter) return fallback;
-  return "Your Lumina Bridge hasn't checked in for ${describeAge(age)}. "
+  return "Your $kBridgeName hasn't checked in for ${describeAge(age)}. "
       "Check that it's powered on and online at home.";
 }
 

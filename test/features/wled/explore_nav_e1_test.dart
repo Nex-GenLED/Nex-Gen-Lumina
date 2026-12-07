@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexgen_command/app_providers.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/ai/lumina_sheet_controller.dart';
 import 'package:nexgen_command/features/design/design_models.dart';
 import 'package:nexgen_command/features/design/design_providers.dart';
@@ -171,7 +172,7 @@ void main() {
       final container = ProviderScope.containerOf(
           tester.element(find.byType(CategoryDetailScreen)));
       final bar = find.byKey(const ValueKey('category-ask-lumina'));
-      expect(find.textContaining('Ask Lumina for a Holidays look'),
+      expect(find.textContaining('Ask $kAssistantName for a Holidays look'),
           findsOneWidget);
 
       await tester.tap(bar);

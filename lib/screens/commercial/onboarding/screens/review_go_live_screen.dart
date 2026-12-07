@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_colors.dart';
 import 'package:nexgen_command/app_router.dart';
 import 'package:nexgen_command/features/commercial/brand/brand_design_generator.dart';
@@ -413,7 +414,7 @@ class _ReviewGoLiveScreenState extends ConsumerState<ReviewGoLiveScreen> {
           ),
           child: Text(
             'Multi-location management and advanced commercial features are '
-            'currently included in Lumina at no additional cost. A Lumina '
+            'currently included in $kProductName at no additional cost. A $kProductShortName '
             'Commercial subscription is coming \u2014 users who set up now '
             'will be grandfathered.',
             style: TextStyle(color: NexGenPalette.textHigh.withValues(alpha: 0.85), fontSize: 13),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/ai/lumina_command.dart';
 import 'package:nexgen_command/features/ai/lumina_lighting_suggestion.dart';
 import 'package:nexgen_command/features/ai/light_effect_animator.dart';
@@ -214,7 +215,7 @@ class LuminaDefaultsEngine {
       return _ColorResolution(
         colors: commandResult.previewColors,
         colorNames: const [],
-        paletteName: 'Lumina Palette',
+        paletteName: '$kProductShortName Palette',
         source: ParameterSource.userSpecified,
       );
     }

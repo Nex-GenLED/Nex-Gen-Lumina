@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/sales/models/sales_models.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -226,7 +227,7 @@ class InstallPlanService {
       const InstallTask(
         id: 'handoff',
         category: 'Handoff',
-        description: 'Walk customer through Lumina app — scenes, '
+        description: 'Walk customer through $kProductName app — scenes, '
             'scheduling, referral link',
         day: 2,
       ),

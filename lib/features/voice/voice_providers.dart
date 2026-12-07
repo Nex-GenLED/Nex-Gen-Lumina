@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:nexgen_command/features/voice/deep_link_service.dart';
 import 'package:nexgen_command/features/voice/siri_shortcut_service.dart';
 import 'package:nexgen_command/features/voice/android_shortcut_service.dart';
@@ -29,6 +31,12 @@ final siriShortcutServiceProvider = Provider<SiriShortcutService?>((ref) {
   );
 
   ref.onDispose(() => service.dispose());
+
+  // One-time, versioned re-donation (see [kVoiceShortcutRefreshVersion]).
+  unawaited(_runVoiceShortcutRefresh(
+    ref,
+    (userScenes) => _redonateSceneShortcuts(service, userScenes),
+  ));
   return service;
 });
 
@@ -36,7 +44,14 @@ final siriShortcutServiceProvider = Provider<SiriShortcutService?>((ref) {
 final androidShortcutServiceProvider = Provider<AndroidShortcutService?>((ref) {
   if (!Platform.isAndroid) return null;
   // Use full implementation with native Kotlin ShortcutManagerPlugin
-  return AndroidShortcutService();
+  final service = AndroidShortcutService();
+
+  // One-time, versioned re-publish (see [kVoiceShortcutRefreshVersion]).
+  unawaited(_runVoiceShortcutRefresh(
+    ref,
+    (userScenes) => _republishDynamicShortcuts(service, userScenes),
+  ));
+  return service;
 });
 
 /// Provider for the Deep Link service
@@ -143,6 +158,125 @@ final donateSystemShortcutsProvider = Provider<Future<void> Function()>((ref) {
     debugPrint('Voice: Donated system shortcuts to Siri');
   };
 });
+
+// ============== One-time shortcut refresh ==============
+
+/// Version of the shortcut set this build donates (iOS) or publishes
+/// (Android). Raise it to make every install hand its shortcuts to the system
+/// again, once, on the next launch.
+///
+/// 1 = the product rename. The name under the icon changed, so each install
+/// re-donates its saved scenes to Siri and re-publishes its Android dynamic
+/// shortcuts (same ids, so they update in place) under the new name.
+const int kVoiceShortcutRefreshVersion = 1;
+
+/// Prefs key holding the last [kVoiceShortcutRefreshVersion] this install
+/// completed.
+const String kVoiceShortcutRefreshPrefsKey = 'voice_shortcut_refresh_version';
+
+bool _voiceShortcutRefreshRecorded(SharedPreferences prefs) =>
+    (prefs.getInt(kVoiceShortcutRefreshPrefsKey) ?? 0) >=
+    kVoiceShortcutRefreshVersion;
+
+/// Runs [republish] once per [kVoiceShortcutRefreshVersion] and records it.
+///
+/// Returns true when this install is up to date afterwards: the version was
+/// already recorded, or [republish] succeeded and the version is now stored.
+/// A false [republish] leaves the record untouched, so the refresh is tried
+/// again.
+@visibleForTesting
+Future<bool> refreshVoiceShortcutsIfNeeded({
+  required SharedPreferences prefs,
+  required Future<bool> Function() republish,
+}) async {
+  if (_voiceShortcutRefreshRecorded(prefs)) return true;
+  if (!await republish()) return false;
+  await prefs.setInt(
+      kVoiceShortcutRefreshPrefsKey, kVoiceShortcutRefreshVersion);
+  return true;
+}
+
+/// Starts the one-time shortcut refresh for the service that was just
+/// created. It waits for a signed-in user's scene list: before sign-in the
+/// list holds no user scenes, and recording the refresh then would skip it.
+///
+/// Nothing is deleted. No donated title or phrase ever carried the product
+/// name (they are scene names and "Set lights to ..."), so every existing
+/// entry is still correct and is refreshed in place by its identifier.
+Future<void> _runVoiceShortcutRefresh(
+  Ref ref,
+  Future<bool> Function(List<Scene> userScenes) republish,
+) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    if (_voiceShortcutRefreshRecorded(prefs)) return;
+
+    ProviderSubscription<AsyncValue<List<Scene>>>? subscription;
+    var busy = false;
+    var finished = false;
+
+    Future<void> attempt(AsyncValue<List<Scene>> scenesAsync) async {
+      if (busy || finished) return;
+      busy = true;
+      try {
+        if (ref.read(authStateProvider).valueOrNull == null) return;
+        final scenes = scenesAsync.valueOrNull;
+        if (scenes == null) return;
+
+        final userScenes =
+            scenes.where((s) => s.type != SceneType.system).toList();
+        finished = await refreshVoiceShortcutsIfNeeded(
+          prefs: prefs,
+          republish: () => republish(userScenes),
+        );
+        if (finished) {
+          debugPrint('Voice: Shortcut refresh '
+              'v$kVoiceShortcutRefreshVersion done');
+        }
+      } catch (e) {
+        debugPrint('Voice: Shortcut refresh failed: $e');
+      } finally {
+        busy = false;
+        if (finished) subscription?.close();
+      }
+    }
+
+    subscription = ref.listen<AsyncValue<List<Scene>>>(
+      allScenesProvider,
+      (_, next) => unawaited(attempt(next)),
+      fireImmediately: true,
+    );
+  } catch (e) {
+    debugPrint('Voice: Shortcut refresh not started: $e');
+  }
+}
+
+/// iOS: donate every saved scene again. A donation with the same persistent
+/// identifier (the scene id) replaces the earlier one. The power and colour
+/// shortcuts are not repeated here: [donateSystemShortcutsProvider] already
+/// donates them on every launch. False when any donation failed, so the
+/// refresh is tried again.
+Future<bool> _redonateSceneShortcuts(
+  SiriShortcutService service,
+  List<Scene> userScenes,
+) async {
+  var allDonated = true;
+  for (final scene in userScenes) {
+    if (!await service.donateSceneShortcut(scene)) allDonated = false;
+  }
+  return allDonated;
+}
+
+/// Android: publish the dynamic shortcuts again with the same ids, which
+/// updates them (and a pinned shortcut that shares an id) in place. An empty
+/// list is never published: that would clear the launcher's shortcuts.
+Future<bool> _republishDynamicShortcuts(
+  AndroidShortcutService service,
+  List<Scene> userScenes,
+) async {
+  if (userScenes.isEmpty) return true;
+  return service.updateShortcuts(userScenes);
+}
 
 // ============== Private Handlers ==============
 

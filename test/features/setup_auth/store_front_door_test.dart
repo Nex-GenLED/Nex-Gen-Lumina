@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexgen_command/app_router.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/auth/account_session.dart';
 import 'package:nexgen_command/features/auth/link_account_screen.dart';
 import 'package:nexgen_command/features/auth/login_page.dart';
@@ -118,7 +119,8 @@ void main() {
       await tester.pumpWidget(_app(const LoginScreen(), container));
       await tester.pumpAndSettle();
 
-      expect(find.text('ENTER LUMINA'), findsOneWidget);
+      expect(find.text('ENTER ${kProductShortName.toUpperCase()}'),
+          findsOneWidget);
       expect(find.text('Forgot Password?'), findsOneWidget);
       expect(find.text('Experience Nex-Gen Demo'), findsOneWidget);
       expect(find.text('Create One'), findsNothing);
@@ -365,7 +367,7 @@ void main() {
       await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       expect(session.signOutCalls, 0);
-      expect(find.text('Welcome to Lumina'), findsOneWidget);
+      expect(find.text('Welcome to $kProductName'), findsOneWidget);
 
       await tapVisible(tester, find.byKey(const ValueKey('link-demo')));
       await tester.pumpAndSettle();

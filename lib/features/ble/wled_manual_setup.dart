@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/widgets/glass_app_bar.dart';
 import 'package:nexgen_command/theme.dart';
 import 'package:nexgen_command/nav.dart';
@@ -293,7 +294,7 @@ class _WledManualSetupState extends ConsumerState<WledManualSetup> {
           const Icon(Icons.settings_remote, size: 64, color: NexGenPalette.cyan),
           const SizedBox(height: 24),
           Text(
-            'Setup Lumina Controller',
+            'Setup $kProductName Controller',
             style: Theme.of(context).textTheme.headlineMedium,
             textAlign: TextAlign.center,
           ),
@@ -444,7 +445,7 @@ class _WledManualSetupState extends ConsumerState<WledManualSetup> {
             ),
             const SizedBox(height: 16),
             const Text(
-              'Scanning your network for Lumina controllers...',
+              'Scanning your network for $kProductName controllers...',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.white70),
             ),
@@ -470,7 +471,7 @@ class _WledManualSetupState extends ConsumerState<WledManualSetup> {
           const SizedBox(height: 16),
           const Text(
             'Controller not found automatically.\n\n'
-            'Check your router\'s connected devices list for your Lumina controller and enter its IP address below.',
+            'Check your router\'s connected devices list for your $kProductName controller and enter its IP address below.',
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white70),
           ),

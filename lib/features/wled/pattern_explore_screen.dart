@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_router.dart';
 import 'package:nexgen_command/features/wled/pattern_providers.dart';
 import 'package:nexgen_command/features/wled/library_hierarchy_models.dart';
@@ -657,9 +658,9 @@ class _NoMatchRedirectWidget extends StatelessWidget {
           _RedirectOptionCard(
             icon: Icons.auto_awesome,
             iconColor: NexGenPalette.cyan,
-            title: 'Describe it to Lumina',
-            description: "Tell Lumina what you're imagining and we'll bring it to life with AI-powered pattern creation.",
-            buttonText: 'Chat with Lumina',
+            title: 'Describe it to $kAssistantName',
+            description: "Tell $kAssistantName what you're imagining and we'll bring it to life with AI-powered pattern creation.",
+            buttonText: 'Chat with $kAssistantName',
             onTap: onLuminaTap,
           ),
           const SizedBox(height: 16),

@@ -31,6 +31,7 @@ import {
   resolveSignOff,
   DealerMessagingConfig,
 } from "./messaging-helpers";
+import { PRODUCT_NAME } from "./branding";
 
 // admin.initializeApp() is called in index.js — do not call again here.
 
@@ -280,7 +281,7 @@ function buildInstallCompleteEmail(
     "",
     "Your permanent LED lighting system is installed and ready.",
     "",
-    "Download Lumina to control your lights:",
+    `Download ${PRODUCT_NAME} to control your lights:`,
     `  • iPhone: ${APP_STORE_URL}`,
     `  • Android: ${PLAY_STORE_URL}`,
     "",
@@ -300,7 +301,7 @@ function buildInstallCompleteEmail(
     <p style="font-size:16px; line-height:1.5;">Hi ${firstName},</p>
     <p style="font-size:16px; line-height:1.5;">Your permanent LED lighting system is installed and ready.</p>
 
-    <h3 style="font-size:14px; color:#1a1a1a; margin:24px 0 12px 0;">Download Lumina to control your lights</h3>
+    <h3 style="font-size:14px; color:#1a1a1a; margin:24px 0 12px 0;">Download ${PRODUCT_NAME} to control your lights</h3>
     <div style="margin:8px 0;">
       <a href="${APP_STORE_URL}" style="display:inline-block; background:#00B7C2; color:#ffffff; text-decoration:none; padding:12px 18px; border-radius:8px; font-size:14px; font-weight:600; margin-right:8px;">Download for iPhone</a>
       <a href="${PLAY_STORE_URL}" style="display:inline-block; background:#00B7C2; color:#ffffff; text-decoration:none; padding:12px 18px; border-radius:8px; font-size:14px; font-weight:600;">Download for Android</a>

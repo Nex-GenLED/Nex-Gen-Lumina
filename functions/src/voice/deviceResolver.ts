@@ -30,6 +30,8 @@
 
 import * as admin from "firebase-admin";
 
+import { PRODUCT_NAME, PRODUCT_SHORT_NAME } from "../branding";
+
 /** Google Smart Home device object (SYNC response payload.devices[]). */
 export interface SmartHomeDevice {
   id: string;
@@ -53,7 +55,7 @@ export interface SmartHomeDevice {
 }
 
 const DEVICE_INFO = {
-  manufacturer: "Nex-Gen Lumina",
+  manufacturer: PRODUCT_NAME,
   model: "WLED Controller",
   hwVersion: "1.0",
   swVersion: "1.0",
@@ -157,7 +159,7 @@ export async function resolveDevices(
     traits: LIGHT_TRAITS,
     name: {
       name: propertyName,
-      defaultNames: ["Lumina Lights", "House Lights"],
+      defaultNames: [`${PRODUCT_SHORT_NAME} Lights`, "House Lights"],
       nicknames: primaryNicknames(propertyName),
     },
     willReportState: true,

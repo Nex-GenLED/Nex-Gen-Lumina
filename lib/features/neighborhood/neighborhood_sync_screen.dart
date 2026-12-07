@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/neighborhood/sync_refusal_banner.dart';
 import 'package:go_router/go_router.dart';
 
@@ -328,7 +329,7 @@ class _NeighborhoodSyncScreenState extends ConsumerState<NeighborhoodSyncScreen>
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
                 labelText: 'Your Home\'s Nickname',
-                hintText: 'e.g., The Corner House, Casa de Lumina',
+                hintText: 'e.g., The Corner House, Casa de $kProductShortName',
                 labelStyle: TextStyle(color: Colors.grey.shade500),
                 hintStyle: TextStyle(color: Colors.grey.shade700),
                 enabledBorder: OutlineInputBorder(
@@ -2232,7 +2233,7 @@ class _CreateGroupDialogState extends ConsumerState<_CreateGroupDialog> {
               _buildTextField(
                 controller: _homeNameController,
                 label: 'Your Home\'s Nickname',
-                hint: 'e.g., Casa de Lumina, The Corner House',
+                hint: 'e.g., Casa de $kProductShortName, The Corner House',
               ),
               const SizedBox(height: 16),
 

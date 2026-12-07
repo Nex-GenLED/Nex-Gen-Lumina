@@ -24,6 +24,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_colors.dart';
 import 'package:nexgen_command/features/schedule/widgets/ladder_repair_banner.dart'
     show ladderSlotLabel;
@@ -39,7 +40,7 @@ const String kLadderRepairActionLabel = 'Repair base lighting';
 const String kLadderRepairConfirmTitle = 'Repair base lighting?';
 const List<String> kLadderRepairConfirmLines = [
   'This saves up to five presets on your controller — On, Off, Dim, Low and '
-      'Medium — so each one covers every channel in Lumina Blue.',
+      'Medium — so each one covers every channel in $kBrandBlueName.',
   'It takes about a minute. Your lights will flicker and then return to how '
       'they are now.',
   'It never changes your schedules. We keep a copy of the old settings, and '

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_providers.dart';
 import 'package:nexgen_command/features/referrals/models/ambassador_tier.dart';
 import 'package:nexgen_command/features/referrals/models/referral_reward.dart';
@@ -102,7 +103,7 @@ class _ReferralProgramScreenState extends ConsumerState<ReferralProgramScreen> {
   final _rewardsKey = GlobalKey();
 
   Future<void> _shareViaSms(BuildContext context, String code) async {
-    final msg = Uri.encodeComponent('Check out Lumina Lighting. Use my code $code for a discount! https://nex-genled.com/r/$code');
+    final msg = Uri.encodeComponent('Check out $kProductName Lighting. Use my code $code for a discount! https://nex-genled.com/r/$code');
     final uri = Uri.parse('sms:?body=$msg');
     try {
       if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {

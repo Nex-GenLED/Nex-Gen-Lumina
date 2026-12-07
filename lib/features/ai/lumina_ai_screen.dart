@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/theme.dart';
 import 'package:nexgen_command/features/ai/lumina_brain.dart';
 import 'package:nexgen_command/features/ai/lumina_conversation_actions.dart';
@@ -287,7 +288,7 @@ class _LuminaAIScreenState extends ConsumerState<LuminaAIScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'LUMINA AI',
+                  kAssistantName.toUpperCase(),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: _kFrost,
                         fontWeight: FontWeight.w700,
@@ -353,7 +354,7 @@ class _LuminaAIScreenState extends ConsumerState<LuminaAIScreen> {
           const _LuminaAvatar(size: 48),
           const SizedBox(height: 16),
           Text(
-            '${_greeting()} \u2014 I\'m Lumina',
+            '${_greeting()} \u2014 I\'m $kAssistantName',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   color: _kFrost,
                   fontWeight: FontWeight.w600,

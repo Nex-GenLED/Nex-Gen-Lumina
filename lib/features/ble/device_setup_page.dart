@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/widgets/glass_app_bar.dart';
 import 'package:nexgen_command/features/auth/account_session.dart';
 import 'package:nexgen_command/features/ble/provisioning_service.dart';
@@ -283,7 +284,7 @@ class _DeviceSetupPageState extends ConsumerState<DeviceSetupPage> with SingleTi
             setState(() {
               _isScanning = false;
               _scanBlocker =
-                  'Bluetooth permission denied. Open Settings → Apps → Lumina → Permissions to enable Nearby devices, then return here.';
+                  'Bluetooth permission denied. Open Settings → Apps → $kProductShortName → Permissions to enable Nearby devices, then return here.';
             });
           }
           return;
@@ -363,7 +364,7 @@ class _DeviceSetupPageState extends ConsumerState<DeviceSetupPage> with SingleTi
         case BluetoothAdapterState.turningOff:
           return 'Bluetooth is turned off. Turn Bluetooth on, then tap Rescan.';
         case BluetoothAdapterState.unauthorized:
-          return 'Lumina is not allowed to use Bluetooth. Enable Bluetooth for Lumina in your device Settings, then tap Rescan.';
+          return '$kProductName is not allowed to use Bluetooth. Enable Bluetooth for $kProductShortName in your device Settings, then tap Rescan.';
         case BluetoothAdapterState.unavailable:
           return 'Bluetooth is unavailable on this device right now. Check that it is turned on, then tap Rescan.';
         default:

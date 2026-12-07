@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_providers.dart';
 import 'package:nexgen_command/features/schedule/calendar_entry.dart';
 import 'package:nexgen_command/features/schedule/calendar_entry_lease_manager.dart';
@@ -1049,23 +1050,23 @@ Rules:
         'resource-exhausted' =>
             "You've reached the hourly AI limit. Try again in an hour.",
         'unauthenticated' =>
-            'Please sign out and sign back in to use Lumina AI.',
+            'Please sign out and sign back in to use $kAssistantName.',
         'internal' =>
-            'Lumina is temporarily unavailable. Please try again shortly.',
+            '$kAssistantName is temporarily unavailable. Please try again shortly.',
         _ =>
-            "Couldn't reach Lumina right now. Check your connection and try again.",
+            "Couldn't reach $kAssistantName right now. Check your connection and try again.",
       };
       return PendingCalendarChanges(message: message, changes: const []);
     } on TimeoutException catch (e) {
       debugPrint('📅 Calendar AI: Timeout — $e');
       return PendingCalendarChanges(
-        message: "Couldn't reach Lumina right now. Check your connection and try again.",
+        message: "Couldn't reach $kAssistantName right now. Check your connection and try again.",
         changes: const [],
       );
     } catch (e) {
       debugPrint('📅 Calendar AI: Unexpected error — $e');
       return PendingCalendarChanges(
-        message: "Couldn't reach Lumina right now. Check your connection and try again.",
+        message: "Couldn't reach $kAssistantName right now. Check your connection and try again.",
         changes: const [],
       );
     }
@@ -1107,7 +1108,7 @@ Rules:
     } catch (e) {
       debugPrint('📅 Calendar AI: JSON decode failed — $e\nRaw: $raw');
       return PendingCalendarChanges(
-        message: 'Lumina had trouble reading that. Try rephrasing your request.',
+        message: '$kAssistantName had trouble reading that. Try rephrasing your request.',
         changes: const [],
       );
     }

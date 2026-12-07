@@ -74,7 +74,7 @@
          cover Android 12+ device-to-device transfer, so dataExtractionRules
          closes that second path — see res/xml/data_extraction_rules.xml. -->
     <application
-        android:label="Lumina"
+        android:label="Beyond"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"

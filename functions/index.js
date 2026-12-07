@@ -8,6 +8,13 @@ exports.claudeProxy = claudeProxy;
 
 admin.initializeApp();
 
+// Product display names. Mirror of functions/src/branding.ts (this plain-JS
+// entry point declares them itself) and lib/branding.dart — change together.
+// DISPLAY text only: the "lumina-main" device id, collection names, export
+// names and OAuth ids below are identifiers and must not be derived from these.
+const PRODUCT_NAME = "Nex-Gen Beyond";
+const PRODUCT_SHORT_NAME = "Beyond";
+
 // Import TypeScript-compiled Lumina AI schedule command processor
 const { processScheduleCommand } = require("./lib/processScheduleCommand");
 exports.processScheduleCommand = processScheduleCommand;
@@ -524,7 +531,7 @@ exports.alexaAuth = onRequest({ region: "us-central1" }, async (req, res) => {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Link Nex-Gen Lumina to Alexa</title>
+  <title>Link ${PRODUCT_NAME} to Alexa</title>
   <!-- SECURITY: Load Firebase SDK from CDN -->
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
@@ -628,7 +635,7 @@ exports.alexaAuth = onRequest({ region: "us-central1" }, async (req, res) => {
   <div class="container">
     <div class="logo">💡</div>
     <h1>Link to Alexa</h1>
-    <p>Sign in with your Nex-Gen Lumina account to enable voice control with Alexa.</p>
+    <p>Sign in with your ${PRODUCT_NAME} account to enable voice control with Alexa.</p>
 
     <form id="loginForm">
       <div class="form-group">
@@ -1303,13 +1310,13 @@ async function handleGoogleSync(requestId, userId) {
     ],
     name: {
       name: propertyName,
-      defaultNames: ["Lumina Lights", "House Lights"],
+      defaultNames: [`${PRODUCT_SHORT_NAME} Lights`, "House Lights"],
       nicknames: [propertyName, "outdoor lights", "house lights"],
     },
     willReportState: true,
     roomHint: "Outside",
     deviceInfo: {
-      manufacturer: "Nex-Gen Lumina",
+      manufacturer: PRODUCT_NAME,
       model: "WLED Controller",
       hwVersion: "1.0",
       swVersion: "1.0",
@@ -1511,7 +1518,7 @@ exports.googleAuth = onRequest({ region: "us-central1" }, async (req, res) => {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Link Nex-Gen Lumina to Google Home</title>
+  <title>Link ${PRODUCT_NAME} to Google Home</title>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <style>
@@ -1581,7 +1588,7 @@ exports.googleAuth = onRequest({ region: "us-central1" }, async (req, res) => {
   <div class="container">
     <div class="logo">🏠</div>
     <h1>Link to Google Home</h1>
-    <p>Sign in with your Nex-Gen Lumina account to enable voice control with Google Assistant.</p>
+    <p>Sign in with your ${PRODUCT_NAME} account to enable voice control with Google Assistant.</p>
     <form id="loginForm">
       <div class="form-group">
         <label for="email">Email</label>

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_colors.dart';
 import 'package:nexgen_command/features/installer/connection_method_resolver.dart';
 import 'package:nexgen_command/features/installer/installer_providers.dart';
@@ -116,7 +117,7 @@ class _ConnectionMethodScreenState
         ),
         content: const Text(
           'Unplug the Ethernet cable from the controller now. Tap Verify '
-          'once the cable is out — Lumina will check that the controller '
+          'once the cable is out — $kProductName will check that the controller '
           'falls back to WiFi cleanly.',
           style: TextStyle(color: NexGenPalette.textMedium),
         ),

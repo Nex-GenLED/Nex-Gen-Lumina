@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexgen_command/app_providers.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/ai/ai_consent.dart';
 import 'package:nexgen_command/features/ai/ai_consent_host.dart';
 import 'package:nexgen_command/features/ai/ai_consent_settings_tile.dart';
@@ -249,13 +250,14 @@ void main() {
   });
 
   test('the sheet carries the approved text, word for word', () {
-    expect(kAiConsentTitle, 'Lumina AI uses Anthropic');
+    expect(kAiConsentTitle, '$kAssistantName uses Anthropic');
     expect(
         kAiConsentIntro,
-        'To answer your requests, Lumina AI sends them to Anthropic, the '
+        'To answer your requests, $kAssistantName sends them to Anthropic, the '
         "company that makes the Claude AI model. Nex-Gen doesn't sell this "
         'information or use it for advertising.');
-    expect(kAiConsentSentHeading, 'Each time you ask Lumina AI, we send:');
+    expect(kAiConsentSentHeading,
+        'Each time you ask $kAssistantName, we send:');
     expect(kAiConsentSentItems, [
       'What you type, or the words you say. Your voice recording stays on '
           'your phone; only the text is sent.',
@@ -276,12 +278,14 @@ void main() {
         "location, or your controllers' network addresses.");
     expect(
         kAiConsentKept,
-        "Nex-Gen doesn't keep your requests or Lumina's replies. We keep only "
-        'a record of when you used Lumina AI and how much it processed, and '
+        "Nex-Gen doesn't keep your requests or $kAssistantName's replies. We "
+        'keep only a record of when you used $kAssistantName and how much it '
+        'processed, and '
         "it's deleted if you delete your account.");
     expect(kAiConsentTurnOff,
-        'You can turn Lumina AI off at any time in Settings → Lumina AI.');
-    expect(kAiConsentAllow, 'Allow Lumina AI');
+        'You can turn $kAssistantName off at any time in Settings → '
+        '$kAssistantName.');
+    expect(kAiConsentAllow, 'Allow $kAssistantName');
     expect(kAiConsentNotNow, 'Not now');
     // No statement about the provider's retention or training in the app.
     final all = [

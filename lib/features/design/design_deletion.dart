@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/app_providers.dart';
 import 'package:nexgen_command/features/design/design_models.dart';
 import 'package:nexgen_command/features/design/design_providers.dart';
@@ -79,7 +80,7 @@ String deleteConfirmationBody(CustomDesign design, DesignDeleteOrigin origin) {
       return 'Delete "${design.name}"?\n\n'
           'The matching scene will disappear too — saved designs and custom '
           'scenes are the same item, so it will stop being available to voice '
-          'and Lumina commands.';
+          'and $kAssistantName commands.';
     case DesignDeleteOrigin.scene:
       return 'Delete "${design.name}"?\n\n'
           'This design will be removed from My Designs — custom scenes and '
