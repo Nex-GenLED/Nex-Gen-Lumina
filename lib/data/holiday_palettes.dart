@@ -173,6 +173,32 @@ class HolidayPalettes {
       colors: [Color(0xFFFF0000), Color(0xFF00D2FF)],
       suggestedEffects: [12, 41, 0], // Fade, Lighthouse, Solid (as Candy Cane)
     ),
+
+    // ---- Added 2026-12-07 (owner's request): two three-colour sets. Same
+    // shape as North Pole above: three saturated colours, its effect list, no
+    // speed or intensity override. As in the block above, the hex is what is
+    // SENT and the controller's colour gamma 2.8 lights 255*(v/255)^2.8 per
+    // channel, so each value is chosen for its LIT result (W stays 0):
+    //   yellow #FFDF00 lights (255, 175, 0)   blue #0084FF lights (0, 40, 255)
+    // This yellow is meant to read yellow; it is not the gold #FFA800 above.
+    // The searchAliases are hidden search words, never shown: the card names
+    // carry the colours, the aliases carry "holiday", "gold" and "tri-color".
+    NamedPalette(
+      id: 'xmas_redgreenyellow',
+      name: 'Red, Green & Yellow',
+      searchAliases: ['holiday', 'gold', 'tri-color', 'tricolor'],
+      description: 'Christmas red, green and yellow',
+      colors: [Color(0xFFFF0000), Color(0xFF00FF00), Color(0xFFFFDF00)],
+      suggestedEffects: [12, 43, 0], // Fade, Rain, Solid (as North Pole)
+    ),
+    NamedPalette(
+      id: 'xmas_redgreenblue',
+      name: 'Red, Green & Blue',
+      searchAliases: ['holiday', 'tri-color', 'tricolor'],
+      description: 'Christmas red, green and blue',
+      colors: [Color(0xFFFF0000), Color(0xFF00FF00), Color(0xFF0084FF)],
+      suggestedEffects: [12, 43, 0], // Fade, Rain, Solid (as North Pole)
+    ),
   ];
 
   // ==================== HALLOWEEN ====================
