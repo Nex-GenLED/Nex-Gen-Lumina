@@ -53,7 +53,7 @@ import 'package:nexgen_command/features/dashboard/widgets/feature_button.dart';
 import 'package:nexgen_command/features/game_day/game_day_entry_button.dart';
 import 'package:nexgen_command/features/game_day/served_game_day.dart'
     show gameDayRunTagProvider;
-import 'package:nexgen_command/shared/controller_targeting.dart';
+import 'package:nexgen_command/shared/house_power.dart';
 import 'package:nexgen_command/shared/explicit_selection.dart';
 import 'package:nexgen_command/shared/write_result.dart';
 import 'package:nexgen_command/models/usage_analytics_models.dart'
@@ -1000,22 +1000,15 @@ class _WledDashboardPageState extends ConsumerState<WledDashboardPage> {
                                 if (!shouldProceed) return;
                                 try {
                                   final turnOn = !ref.read(wledStateProvider).isOn;
-                                  // The selected controller goes through the
-                                  // notifier, which owns its optimistic state
-                                  // and its failure message. Every OTHER linked
-                                  // controller goes through its own routed
-                                  // repository — relayed when away from home.
-                                  await ref.read(wledStateProvider.notifier).togglePower(turnOn);
-                                  final others = await forEachLinkedController(
-                                    ref.read,
-                                    (repo, _) => repo.setState(on: turnOn),
-                                    includeSelected: false,
-                                  );
-                                  if (!mounted) return;
-                                  await ref.read(wledStateProvider.notifier).runAndReport(
-                                        Future.value(summarizeFanOut(others)),
-                                        onFailure: "Couldn't reach your other controllers",
-                                      );
+                                  // One shared whole-house action (also used
+                                  // by the voice shortcuts). The selected
+                                  // controller still goes through the notifier;
+                                  // the rest of the house goes through each
+                                  // controller's own routed repository, and one
+                                  // sentence reports any that were missed. If
+                                  // this page has gone by then, nothing is
+                                  // reported.
+                                  await setHousePower(ref.read, turnOn);
                                 } catch (e) {
                                   debugPrint('Now Playing power toggle error: $e');
                                 }
@@ -1918,9 +1911,11 @@ class _BrightnessSliderState extends ConsumerState<_BrightnessSlider> {
     super.dispose();
   }
 
-  void _publish(int value) {
+  /// [isFinal] — the value the customer let go on, not a pause mid-drag.
+  /// Controllers reached through the relay are sent only that one.
+  void _publish(int value, {required bool isFinal}) {
     _debounce?.cancel();
-    ref.read(wledStateProvider.notifier).setBrightness(value);
+    setHouseBrightness(ref.read, value, isFinal: isFinal);
     if (mounted) setState(() => _pendingBrightness = null);
   }
 
@@ -1928,7 +1923,7 @@ class _BrightnessSliderState extends ConsumerState<_BrightnessSlider> {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 200), () {
       if (!mounted) return;
-      _publish(value);
+      _publish(value, isFinal: false);
     });
   }
 
@@ -1970,7 +1965,7 @@ class _BrightnessSliderState extends ConsumerState<_BrightnessSlider> {
                     }
                   : null,
               onChangeEnd: st.connected
-                  ? (v) => _publish(v.round())
+                  ? (v) => _publish(v.round(), isFinal: true)
                   : null,
               activeColor: NexGenPalette.cyan,
               inactiveColor: Colors.white.withValues(alpha: 0.15),

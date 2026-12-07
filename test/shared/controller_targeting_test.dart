@@ -357,10 +357,16 @@ void main() {
 
   test('the Home power circle no longer builds its own per-address requests',
       () {
-    // Source guard: the raw fan-out must not quietly come back.
+    // Source guard: the raw fan-out must not quietly come back. The fan-out
+    // itself now lives in the shared whole-house action the circle calls.
     final source =
         File('lib/features/dashboard/wled_dashboard_page.dart').readAsStringSync();
     expect(source.contains("WledService('http://"), isFalse);
-    expect(source.contains('forEachLinkedController'), isTrue);
+    expect(source.contains('setHousePower('), isTrue);
+
+    final house = File('lib/shared/house_power.dart').readAsStringSync();
+    expect(house.contains("WledService('http://"), isFalse);
+    expect(house.contains('forEachLinkedController'), isTrue);
+    expect(house.contains('controllerRepositoryProvider('), isTrue);
   });
 }

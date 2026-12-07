@@ -15,6 +15,7 @@ import 'package:nexgen_command/services/connection_method_migration.dart';
 import 'package:nexgen_command/app_providers.dart';
 import 'package:nexgen_command/features/autopilot/autopilot_providers.dart';
 import 'package:nexgen_command/features/autopilot/background_learning_service.dart';
+import 'package:nexgen_command/features/installer/installer_session_guard.dart';
 import 'package:nexgen_command/features/schedule/schedule_providers.dart';
 import 'package:nexgen_command/features/neighborhood/services/sync_notification_service.dart';
 import 'package:nexgen_command/features/neighborhood/neighborhood_models.dart';
@@ -533,7 +534,13 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
       themeMode: ThemeMode.dark,
 
       // Accessibility backstop: cap platform text scaling at 2.0x app-wide.
-      builder: TextScaleClamp.appBuilder,
+      // Inside it, above every navigator, the installer session guard: it
+      // counts touches as activity and warns before the inactivity logout on
+      // whatever screen is open.
+      builder: TextScaleClamp.compose(
+        (context, child) =>
+            InstallerSessionGuard(child: child ?? const SizedBox.shrink()),
+      ),
 
       // Router configuration
       routerConfig: AppRouter.router,

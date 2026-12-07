@@ -12,6 +12,7 @@ import 'package:nexgen_command/features/wled/pattern_providers.dart';
 import 'package:nexgen_command/features/schedule/schedule_providers.dart';
 import 'package:nexgen_command/app_providers.dart';
 import 'package:nexgen_command/features/wled/usage_tracking_extension.dart';
+import 'package:nexgen_command/shared/house_power.dart';
 
 /// Provider for the Siri Shortcuts service (iOS only)
 final siriShortcutServiceProvider = Provider<SiriShortcutService?>((ref) {
@@ -261,20 +262,24 @@ void debugHandleSiriShortcut(
         Ref ref, String activityType, Map<String, dynamic> userInfo) =>
     _handleSiriShortcut(ref, activityType, userInfo);
 
-/// Set power on/off. Goes through the same [WledNotifier.togglePower] as the
-/// Home power circle, so a voice "turn on" relights the channels exactly as a
-/// tap does (build 133).
+/// Set power on/off. Goes through the same [setHousePower] as the Home power
+/// circle, so a voice "turn on" relights the channels exactly as a tap does
+/// (build 133) and reaches every controller of a multi-controller home.
+///
+/// `legacyFanOut: false` — outside such a home a shortcut keeps sending to
+/// the selected controller only, as it always has.
 void _setPower(Ref ref, bool on) {
   debugPrint('Voice: Setting power: $on');
 
-  ref.read(wledStateProvider.notifier).togglePower(on);
+  setHousePower(ref.read, on, legacyFanOut: false);
 }
 
-/// Set brightness level
+/// Set brightness level. The same [setHouseBrightness] as the Home slider; a
+/// spoken level is a settled value, not a drag in progress.
 void _setBrightness(Ref ref, int level) {
   debugPrint('Voice: Setting brightness: $level');
 
-  ref.read(wledStateProvider.notifier).setBrightness(level.clamp(0, 255));
+  setHouseBrightness(ref.read, level.clamp(0, 255), isFinal: true);
 }
 
 /// Set color from Siri shortcut

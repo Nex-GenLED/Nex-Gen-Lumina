@@ -351,6 +351,193 @@ Future<ControllerMigrationResult> migrateInstallerControllersToCustomer({
   }
 }
 
+/// What New Install does when the customer's email already has an account.
+enum ExistingAccountInstallOutcome {
+  /// The account has never been installed: New Install may link it.
+  allow,
+
+  /// The account already owns an installed system. Stop: running New Install
+  /// over it would replace the customer's schedules and settings.
+  stopAlreadyInstalled,
+
+  /// The account is a family member on someone else's system. Stop.
+  stopSubUser,
+
+  /// The profile could not be read from the server, so nobody knows which of
+  /// the above it is. Stop: guessing "allow" is how a customer gets wiped.
+  stopUnverified,
+}
+
+/// Shown when New Install is stopped because the customer is already set up.
+/// It says "schedules and settings were not changed" rather than "nothing was
+/// written": linking an account can stamp the dealer on it before the wizard
+/// is able to read it.
+const String kInstallStoppedAlreadyInstalledMessage =
+    'This customer already has a system. This email belongs to a customer '
+    'whose lights are already set up, so New Install was stopped. Their '
+    'schedules and settings were not changed. To add a controller: go back, '
+    'tap Existing Customer, open this customer, then tap Add Controller. If '
+    'this is a different customer, go back to Customer Info and fix the email.';
+
+/// Shown when the email belongs to a family member on another system.
+/// It says "access, schedules and settings were not changed" rather than
+/// "nothing was changed": when the account had to be linked before it could
+/// be read, the link stamps this dealer on a profile that had none (see above).
+const String kInstallStoppedSubUserMessage =
+    "This email is already a family member on another customer's system. "
+    'Their access, schedules and settings were not changed. Use a different '
+    'email for this install.';
+
+/// Shown when the existing account could not be looked up or read.
+const String kInstallUnableToVerifyCustomerMessage =
+    'Unable to verify customer account. Check your network '
+    'connection and retry. If the issue persists, contact support.';
+
+/// Decides whether New Install may continue onto an account that already
+/// exists for the customer's email. [existing] is that account's profile
+/// document as the server holds it; null means it could not be read.
+///
+/// The test is `installation_id`, not `installation_role`: an account created
+/// from the sales pipeline is already marked `primary` while it waits for its
+/// first install, but only a finished install (or joining someone else's
+/// system) ever writes `installation_id`.
+@visibleForTesting
+({ExistingAccountInstallOutcome outcome, String? message})
+    decideExistingAccountInstall(Map<String, dynamic>? existing) {
+  if (existing == null) {
+    return (
+      outcome: ExistingAccountInstallOutcome.stopUnverified,
+      message: kInstallUnableToVerifyCustomerMessage,
+    );
+  }
+  final installationId = existing['installation_id'];
+  // A blank string is the same as no installation. Anything else that is
+  // present (including a value of an unexpected type) counts as installed:
+  // when in doubt, do not overwrite.
+  final hasInstallation = installationId is String
+      ? installationId.trim().isNotEmpty
+      : installationId != null;
+  if (!hasInstallation) {
+    return (outcome: ExistingAccountInstallOutcome.allow, message: null);
+  }
+  if (existing['installation_role'] == InstallationRole.subUser.name) {
+    return (
+      outcome: ExistingAccountInstallOutcome.stopSubUser,
+      message: kInstallStoppedSubUserMessage,
+    );
+  }
+  return (
+    outcome: ExistingAccountInstallOutcome.stopAlreadyInstalled,
+    message: kInstallStoppedAlreadyInstalledMessage,
+  );
+}
+
+/// Reads an existing customer's profile from the SERVER and decides whether
+/// New Install may continue ([decideExistingAccountInstall]). Read only: it
+/// never writes.
+///
+/// The server source matters: the default source can answer from the local
+/// cache, which may predate the customer's install. Never throws. A denied,
+/// offline or timed-out read, and a document that does not exist, all come
+/// back as [ExistingAccountInstallOutcome.stopUnverified].
+///
+/// Top-level with an injectable [firestore] so it can be tested against a fake.
+@visibleForTesting
+Future<
+    ({
+      ExistingAccountInstallOutcome outcome,
+      String? message,
+      Map<String, dynamic>? existing,
+    })> readExistingAccountInstallDecision({
+  required FirebaseFirestore firestore,
+  required String uid,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  Map<String, dynamic>? existing;
+  try {
+    final snap = await firestore
+        .collection('users')
+        .doc(uid)
+        .get(const GetOptions(source: Source.server))
+        .timeout(timeout);
+    existing = snap.data();
+  } catch (e) {
+    debugPrint('Installer: existing-account profile read failed ($e)');
+    existing = null;
+  }
+  final decision = decideExistingAccountInstall(existing);
+  return (
+    outcome: decision.outcome,
+    message: decision.message,
+    existing: existing,
+  );
+}
+
+/// Profile keys the install itself decides, so New Install writes them even
+/// when the existing account already has a value: who the customer is, where
+/// the system is, which installation and dealer it belongs to.
+///
+/// Every other key in the wizard's profile payload is the customer's own
+/// (preferences, opt-outs, onboarding progress, account type, sign-up date)
+/// and is only filled in when the existing account lacks it. See
+/// [filterInstallProfilePayload].
+const Set<String> kInstallOwnedProfileKeys = <String>{
+  'id',
+  'owner_id',
+  'email',
+  'display_name',
+  'updated_at',
+  'phone_number',
+  'address',
+  'latitude',
+  'longitude',
+  'time_zone',
+  'installation_id',
+  'installation_role',
+  'primary_user_id',
+  'linked_at',
+  'dealer_code',
+  'dealer_name',
+  'dealer_phone',
+  'dealer_email',
+  'profile_type',
+  'manager_email',
+};
+
+/// The profile payload New Install may merge onto the customer's document.
+///
+/// [payload] is the wizard's sanitized `UserModel.toJson()`. [existing] is the
+/// account's current profile, or null for a brand-new account, in which case
+/// the payload is returned unchanged.
+///
+/// For an existing account the wizard's model is mostly constructor defaults
+/// (empty lists, `false` flags, "now" as the sign-up date), and a merge writes
+/// each of them over what the customer already has. So a key is kept only when
+/// the install owns it ([kInstallOwnedProfileKeys]) or the existing profile
+/// has no value for it. This is a keep-list on purpose: a key added to the
+/// model later is preserved by default instead of being overwritten by default.
+///
+/// `schedules` is never written for an existing account. That array is the
+/// customer's schedule store and the wizard has nothing to put in it.
+@visibleForTesting
+Map<String, dynamic> filterInstallProfilePayload({
+  required Map<String, dynamic> payload,
+  required Map<String, dynamic>? existing,
+}) {
+  if (existing == null) return payload;
+  final filtered = <String, dynamic>{};
+  for (final entry in payload.entries) {
+    if (entry.key == 'schedules') continue;
+    // A stored null is treated as "no value", so it is filled in like a
+    // missing key (a null sign-up date would make the profile unreadable).
+    if (kInstallOwnedProfileKeys.contains(entry.key) ||
+        existing[entry.key] == null) {
+      filtered[entry.key] = entry.value;
+    }
+  }
+  return filtered;
+}
+
 /// Main wizard shell for installer setup flow
 class InstallerSetupWizard extends ConsumerStatefulWidget {
   const InstallerSetupWizard({super.key});
@@ -1336,6 +1523,10 @@ class _InstallerSetupWizardState extends ConsumerState<InstallerSetupWizard> {
     // catch can still show the credentials screen.
     bool installCommitted = false;
     bool isExistingAccount = false;
+    // The existing account's profile as the server holds it, when the email
+    // already had an account. Null for a brand-new account. It decides which
+    // profile keys the install may write (filterInstallProfilePayload).
+    Map<String, dynamic>? existingProfile;
     String? handoffTempPassword;
     String? handoffInstallationId;
 
@@ -1411,7 +1602,16 @@ class _InstallerSetupWizardState extends ConsumerState<InstallerSetupWizard> {
                 .where('dealer_code', isEqualTo: dealerCode)
                 .where('email', isEqualTo: customerInfo.email.trim().toLowerCase())
                 .limit(1)
-                .get();
+                // From the server, never the cache: this document is also
+                // what decides, below, whether the customer is already
+                // installed, and a cached copy can predate their install.
+                .get(const GetOptions(source: Source.server));
+
+            // Whether New Install may continue onto this existing account.
+            // Decided on both paths below, before anything is written for
+            // this install.
+            final ExistingAccountInstallOutcome guardOutcome;
+            final String? guardMessage;
 
             if (existingQuery.docs.isEmpty) {
               // No customer matches both email AND dealer_code in this
@@ -1435,9 +1635,45 @@ class _InstallerSetupWizardState extends ConsumerState<InstallerSetupWizard> {
               if (claimed == null) return;
               userId = claimed;
               isExistingAccount = true;
+              // The query could not see this account, so read it now that
+              // the claim has put it in this dealer's scope.
+              final check = await readExistingAccountInstallDecision(
+                firestore: FirebaseFirestore.instance,
+                uid: claimed,
+              );
+              guardOutcome = check.outcome;
+              guardMessage = check.message;
+              existingProfile = check.existing;
             } else {
               userId = existingQuery.docs.first.id;
               isExistingAccount = true;
+              existingProfile = existingQuery.docs.first.data();
+              final decision = decideExistingAccountInstall(existingProfile);
+              guardOutcome = decision.outcome;
+              guardMessage = decision.message;
+            }
+
+            // STOP before the controller migration, the /installations doc
+            // and the profile merge. A customer who is already installed
+            // must not be run through New Install again: the profile merge
+            // would replace their schedules and reset their settings. The
+            // installer's staff session is untouched on this branch, so
+            // there is nothing to restore; the wizard stays on this step.
+            if (guardOutcome != ExistingAccountInstallOutcome.allow) {
+              debugPrint('Installer: New Install stopped on an existing '
+                  'account (${guardOutcome.name})');
+              if (mounted) setState(() => _isProcessing = false);
+              _showError(
+                guardMessage ?? kInstallUnableToVerifyCustomerMessage,
+                title: switch (guardOutcome) {
+                  ExistingAccountInstallOutcome.stopAlreadyInstalled =>
+                    'Customer already set up',
+                  ExistingAccountInstallOutcome.stopSubUser =>
+                    'Email already in use',
+                  _ => null,
+                },
+              );
+              return;
             }
           } catch (queryError) {
             // Query itself failed (permission denied, network, etc.).
@@ -1445,10 +1681,7 @@ class _InstallerSetupWizardState extends ConsumerState<InstallerSetupWizard> {
             // install. Fail loud so the installer can retry or escalate.
             debugPrint('Installer: Customer lookup failed: $queryError');
             if (mounted) setState(() => _isProcessing = false);
-            _showError(
-              'Unable to verify customer account. Check your network '
-              'connection and retry. If the issue persists, contact support.',
-            );
+            _showError(kInstallUnableToVerifyCustomerMessage);
             return;
           }
         } else {
@@ -1608,7 +1841,13 @@ class _InstallerSetupWizardState extends ConsumerState<InstallerSetupWizard> {
         welcomeCompleted: false,
       );
 
-      final userJson = UserService.sanitizeForFirestore(userModel.toJson());
+      // For an existing account, write only what the install owns plus what
+      // the account is missing; never its schedules. A brand-new account
+      // (existingProfile == null) gets the full payload.
+      final userJson = filterInstallProfilePayload(
+        payload: UserService.sanitizeForFirestore(userModel.toJson()),
+        existing: existingProfile,
+      );
       // Force the customer to set a new password on first login. The temp
       // password was generated by the installer and read aloud / printed
       // for the customer — it must be replaced before app access.
@@ -1690,9 +1929,8 @@ class _InstallerSetupWizardState extends ConsumerState<InstallerSetupWizard> {
           _showError(
             'Commercial setup could not be completed: your installer session '
             'expired during setup. The system is installed and the customer '
-            'can sign in, but their account is still Residential. Re-enter '
-            'your installer PIN and re-run setup for this customer to '
-            'activate Commercial mode.',
+            'can sign in, but their account is still Residential. Contact '
+            'support to activate Commercial mode.',
           );
         } else {
           try {
@@ -1943,13 +2181,20 @@ class _InstallerSetupWizardState extends ConsumerState<InstallerSetupWizard> {
     );
   }
 
-  void _showError(String message) {
+  /// [title] replaces the red "Error" heading with a neutral one, for a stop
+  /// that is a correct outcome rather than a fault.
+  void _showError(String message, {String? title}) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: NexGenPalette.gunmetal90,
-        title: const Text('Error', style: TextStyle(color: Colors.red)),
-        content: Text(message, style: const TextStyle(color: NexGenPalette.textMedium)),
+        title: title == null
+            ? const Text('Error', style: TextStyle(color: Colors.red))
+            : Text(title, style: const TextStyle(color: Colors.white)),
+        // Scrolls so a long message stays readable at large text sizes.
+        content: SingleChildScrollView(
+          child: Text(message, style: const TextStyle(color: NexGenPalette.textMedium)),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),

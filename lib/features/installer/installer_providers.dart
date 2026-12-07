@@ -256,8 +256,27 @@ class InstallerModeNotifier extends StateNotifier<bool> {
   Timer? _warningTimer;
   DateTime? _lastActivity;
 
+  // Time since the timers above were last armed. A Stopwatch runs on the
+  // same clock the timers do, so the two cannot drift apart the way the
+  // phone's wall clock can.
+  final Stopwatch _sinceTimersArmed = Stopwatch();
+
   /// Callback invoked when session is about to expire (5 minutes remaining)
   VoidCallback? onSessionWarning;
+
+  /// Used for the same warning when no screen has set [onSessionWarning].
+  ///
+  /// Only the setup wizard sets [onSessionWarning]. Everywhere else the
+  /// app-wide `InstallerSessionGuard` fills this slot, so an installer is
+  /// warned on whatever screen they are on instead of being signed out with
+  /// no notice. A separate slot keeps the wizard's own dialog in charge while
+  /// the wizard is open.
+  VoidCallback? onSessionWarningFallback;
+
+  /// Called after the inactivity timer has signed the installer out. It is
+  /// not called for a manual exit, so the listener can explain a logout the
+  /// installer did not ask for.
+  VoidCallback? onSessionTimedOut;
 
   InstallerModeNotifier(this._ref) : super(false);
 
@@ -354,12 +373,19 @@ class InstallerModeNotifier extends StateNotifier<bool> {
     // body for the trade-off.
     () async {
       try {
-        await FirebaseAuth.instance.signOut();
-        await FirebaseAuth.instance.signInAnonymously();
+        await restoreAnonymousAuth();
       } catch (e) {
         debugPrint('InstallerMode: auth restore failed on exit: $e');
       }
     }();
+  }
+
+  /// Replaces the staff sign-in with an anonymous one. Its own method so a
+  /// test can substitute it: a unit test has no Firebase to sign out of.
+  @protected
+  Future<void> restoreAnonymousAuth() async {
+    await FirebaseAuth.instance.signOut();
+    await FirebaseAuth.instance.signInAnonymously();
   }
 
   /// Record activity to reset the session timer
@@ -378,7 +404,7 @@ class InstallerModeNotifier extends StateNotifier<bool> {
       kInstallerSessionTimeout - kSessionWarningThreshold,
       () {
         debugPrint('InstallerMode: Session warning - 5 minutes remaining');
-        onSessionWarning?.call();
+        (onSessionWarning ?? onSessionWarningFallback)?.call();
       },
     );
 
@@ -386,7 +412,11 @@ class InstallerModeNotifier extends StateNotifier<bool> {
     _sessionTimer = Timer(kInstallerSessionTimeout, () {
       debugPrint('InstallerMode: Session timed out due to inactivity');
       exitInstallerMode();
+      onSessionTimedOut?.call();
     });
+    _sinceTimersArmed
+      ..reset()
+      ..start();
     _lastActivity = DateTime.now();
   }
 
@@ -409,6 +439,19 @@ class InstallerModeNotifier extends StateNotifier<bool> {
     final elapsed = DateTime.now().difference(_lastActivity!);
     final remaining = kInstallerSessionTimeout - elapsed;
     return remaining.inSeconds.clamp(0, kInstallerSessionTimeout.inSeconds);
+  }
+
+  /// How long until the inactivity timer signs the installer out. Zero when
+  /// no session is running.
+  ///
+  /// The warning reads this for its countdown. The warning timer can run
+  /// late: timers do not run while the app is suspended (the installer was in
+  /// Wi-Fi settings or a browser), but the sign-out time does not move. So
+  /// "five minutes" is only right when the warning ran on time.
+  Duration get timeUntilSignOut {
+    if (_sessionTimer == null) return Duration.zero;
+    final left = kInstallerSessionTimeout - _sinceTimersArmed.elapsed;
+    return left.isNegative ? Duration.zero : left;
   }
 
   @override
