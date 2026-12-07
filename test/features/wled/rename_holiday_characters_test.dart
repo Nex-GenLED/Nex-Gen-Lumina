@@ -1,8 +1,10 @@
 // Store window item 6, group 1: holiday and character display names (App
 // Review 5.2). Display names only. Ids are unchanged, so saved favorites,
 // schedules and the Neighborhood featured strip (which refers to
-// 'xmas_grinch' by id) keep working. The old Grinch names stay as hidden
-// aliases: never shown, still found.
+// 'xmas_grinch' by id) keep working. Since the store-hygiene pass
+// (2026-12-05) the library palette has no hidden 'The Grinch' search alias.
+// The preset's legacyNames entry stays: it is an identity (voice "Pattern:
+// <name>" and smart suggestions look presets up by name), never displayed.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,11 +32,11 @@ void main() {
     }
   });
 
-  test('"grinch" still finds the palette through its hidden alias', () async {
+  test('"grinch" is no longer a search alias; the generic name finds it', () async {
     final r = await PatternRepository().searchLibrary('grinch');
-    expect(r.palettes.map((n) => n.id), contains('xmas_grinch'));
-    expect(r.palettes.firstWhere((n) => n.id == 'xmas_grinch').name,
-        'Grumpy Green Guy');
+    expect(r.palettes.map((n) => n.id), isNot(contains('xmas_grinch')));
+    final g = await PatternRepository().searchLibrary('grumpy green');
+    expect(g.palettes.map((n) => n.id), contains('xmas_grinch'));
   });
 
   test('party and nature renames', () async {

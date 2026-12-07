@@ -42,7 +42,7 @@ class GolfThemesDatabase {
       description: 'Classic clubhouse green',
       folder: mastersFolderId,
       colors: [Color(0xFF006747), Color(0xFFFFD700)], // Augusta green + gold
-      keywords: ['augusta', 'masters', 'green jacket', 'tradition'],
+      keywords: ['augusta', 'spring', 'clubhouse', 'tradition'],
     ),
     GolfTheme(
       id: 'golf_masters_azalea',
@@ -58,7 +58,7 @@ class GolfThemesDatabase {
       description: 'The heart of the back nine',
       folder: mastersFolderId,
       colors: [Color(0xFF006747), Color(0xFF228B22), Color(0xFFFFD700)],
-      keywords: ['amen corner', 'augusta', '11', '12', '13'],
+      keywords: ['back nine', 'augusta', '11', '12', '13'],
     ),
     GolfTheme(
       id: 'golf_masters_champion',
@@ -102,7 +102,7 @@ class GolfThemesDatabase {
       description: 'Traditional gold and navy',
       folder: ryderCupFolderId,
       colors: [Color(0xFFCFB53B), Color(0xFF002B5C), Color(0xFFFFFFFF)],
-      keywords: ['ryder', 'classic', 'biennial'],
+      keywords: ['match play', 'classic', 'biennial'],
     ),
     GolfTheme(
       id: 'golf_ryder_rivalry',
@@ -122,7 +122,7 @@ class GolfThemesDatabase {
       description: 'Traditional red and blue',
       folder: usOpenFolderId,
       colors: [Color(0xFF002B5C), Color(0xFFCC0000), Color(0xFFFFFFFF)],
-      keywords: ['usga', 'championship', 'june'],
+      keywords: ['national', 'championship', 'june'],
     ),
     GolfTheme(
       id: 'golf_usopen_rough',
@@ -158,7 +158,7 @@ class GolfThemesDatabase {
       description: 'Championship silver',
       folder: theOpenFolderId,
       colors: [Color(0xFF722F37), Color(0xFFC0C0C0), Color(0xFF1C1C1C)],
-      keywords: ['claret', 'jug', 'trophy', 'british'],
+      keywords: ['links', 'trophy', 'silver', 'british'],
     ),
     GolfTheme(
       id: 'golf_open_links',
@@ -202,7 +202,7 @@ class GolfThemesDatabase {
       description: 'Navy and gold',
       folder: pgaFolderId,
       colors: [Color(0xFF002B5C), Color(0xFFD4AF37), Color(0xFFFFFFFF)],
-      keywords: ['pga', 'championship', 'major'],
+      keywords: ['pro', 'championship', 'major'],
     ),
     GolfTheme(
       id: 'golf_pga_wanamaker',
@@ -210,7 +210,7 @@ class GolfThemesDatabase {
       description: 'Polished championship silver',
       folder: pgaFolderId,
       colors: [Color(0xFFC0C0C0), Color(0xFF002B5C), Color(0xFFFFFFFF)],
-      keywords: ['wanamaker', 'trophy', 'silver', 'champion'],
+      keywords: ['cup', 'trophy', 'silver', 'champion'],
     ),
     GolfTheme(
       id: 'golf_pga_glory',

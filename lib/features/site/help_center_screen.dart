@@ -13,7 +13,7 @@ const List<(String, String)> kHelpCenterFaqs = [
   ),
   (
     'How to reset Wi-Fi?',
-    "Go to Device Setup > Select Controller > Wi-Fi Settings. You may need to connect to the controller's AP (Lumina-XXXX) first."
+    "Go to Device Setup > Select Controller > Wi-Fi Settings. You may need to connect to the controller's own setup Wi-Fi network first."
   ),
   (
     "Schedule didn't run.",
