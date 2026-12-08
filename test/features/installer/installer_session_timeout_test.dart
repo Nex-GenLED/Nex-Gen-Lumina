@@ -531,25 +531,41 @@ void main() {
     testWidgets('a real timeout says why the installer was signed out',
         (tester) async {
       final c = _container();
-      await tester.pumpWidget(_app(c));
+      // Mounted the way lib/main.dart mounts it, app messenger included: the
+      // guard, then the app's messenger (carrying the global key) around the
+      // screens. The messenger is what shapes the notice.
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          builder: TextScaleClamp.compose(
+            (context, child) => InstallerSessionGuard(
+              child: LuminaScaffoldMessenger(
+                key: AppRouter.scaffoldMessengerKey,
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
+          ),
+          home: const _Home(),
+        ),
+      ));
 
       await tester.pump(const Duration(minutes: 29, seconds: 59));
       expect(_signedOutNotice, findsNothing);
       await tester.pump(const Duration(seconds: 1));
 
       expect(c.read(installerModeActiveProvider), isFalse);
-      // Shown as an error, so the app's messenger gives it the 4-second
-      // error time and a Dismiss button (shared/messages/lumina_messenger.dart)
-      // rather than the 2 seconds a plain message gets.
       final notice = find.text('Installer mode signed out after 30 minutes '
           'with no activity. Enter your PIN to continue.');
       expect(notice, findsOneWidget);
+      // Shown as an error: the 4-second error time and a Dismiss button,
+      // not the 2 seconds a plain message with no action gets.
+      final shown = tester.widget<SnackBar>(find
+          .ancestor(of: notice, matching: find.byWidgetPredicate((w) => w is SnackBar))
+          .first);
+      expect(shown.duration, LuminaMessagePolicy.errorDuration);
       expect(
-        tester
-            .widget<LuminaSnackBar>(
-                find.ancestor(of: notice, matching: find.byType(LuminaSnackBar)))
-            .kind,
-        LuminaMessageKind.error,
+        find.widgetWithText(SnackBarAction, LuminaMessagePolicy.dismissLabel),
+        findsOneWidget,
       );
 
       await _finish(tester, c);
