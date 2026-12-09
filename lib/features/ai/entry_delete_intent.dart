@@ -264,11 +264,14 @@ final RegExp _kDeleteVerb = RegExp(
 final RegExp _kDeleteObject = RegExp(
     r"\b(entry|entries|night|nights|schedule|schedules|scheduled|calendar|"
     r'plan|plans|day|days|evening|evenings|everything|all of (them|those|that|it)|'
+    // 137 patch 5: "cancel tonight", "cancel tomorrow", "remove today's".
+    r'today|tonight|tomorrow|'
     r'the ones|what you (made|created|set up|added|scheduled|put)|'
     r'you (made|created|set up|added|scheduled|put))\b');
 
 /// True when [prompt] asks to delete, remove, cancel or clear something on
-/// the calendar or schedule — a delete verb AND a schedule noun. Pure.
+/// the calendar or schedule — a delete verb AND a schedule noun or a day
+/// ("tonight", "tomorrow", "today"). Pure.
 ///
 /// Used by LuminaBrain.chat to skip the local tiers (which would otherwise
 /// compose a design for "delete the Chiefs entries") and by the tier
