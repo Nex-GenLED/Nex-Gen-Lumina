@@ -1,0 +1,181 @@
+save
+translate 8.00,39.90
+scale 2.20,1.00
+translate -8.00,-39.90
+circle 8.00,39.90 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 8.00,36.00 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 8.00,36.00 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 8.00,36.00 r0.91 | 8cffffff fill w0.00 butt none - srcOver
+save
+translate 12.00,38.70
+scale 2.20,1.00
+translate -12.00,-38.70
+circle 12.00,38.70 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 12.00,34.80 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 12.00,34.80 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 12.00,34.80 r0.91 | f3ffffff fill w0.00 butt none - srcOver
+save
+translate 16.00,37.50
+scale 2.20,1.00
+translate -16.00,-37.50
+circle 16.00,37.50 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 16.00,33.60 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 16.00,33.60 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 16.00,33.60 r0.91 | 8cffffff fill w0.00 butt none - srcOver
+save
+translate 20.00,36.30
+scale 2.20,1.00
+translate -20.00,-36.30
+circle 20.00,36.30 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 20.00,32.40 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 20.00,32.40 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 20.00,32.40 r0.91 | f3ffffff fill w0.00 butt none - srcOver
+save
+translate 24.00,35.10
+scale 2.20,1.00
+translate -24.00,-35.10
+circle 24.00,35.10 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 24.00,31.20 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 24.00,31.20 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 24.00,31.20 r0.91 | 8cffffff fill w0.00 butt none - srcOver
+save
+translate 28.00,33.90
+scale 2.20,1.00
+translate -28.00,-33.90
+circle 28.00,33.90 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 28.00,30.00 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 28.00,30.00 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 28.00,30.00 r0.91 | f3ffffff fill w0.00 butt none - srcOver
+save
+translate 32.00,32.70
+scale 2.20,1.00
+translate -32.00,-32.70
+circle 32.00,32.70 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 32.00,28.80 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 32.00,28.80 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 32.00,28.80 r0.91 | 8cffffff fill w0.00 butt none - srcOver
+save
+translate 36.00,31.50
+scale 2.20,1.00
+translate -36.00,-31.50
+circle 36.00,31.50 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 36.00,27.60 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 36.00,27.60 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 36.00,27.60 r0.91 | f3ffffff fill w0.00 butt none - srcOver
+save
+translate 40.00,30.30
+scale 2.20,1.00
+translate -40.00,-30.30
+circle 40.00,30.30 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 40.00,26.40 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 40.00,26.40 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 40.00,26.40 r0.91 | 8cffffff fill w0.00 butt none - srcOver
+save
+translate 44.00,29.10
+scale 2.20,1.00
+translate -44.00,-29.10
+circle 44.00,29.10 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 44.00,25.20 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 44.00,25.20 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 44.00,25.20 r0.91 | f3ffffff fill w0.00 butt none - srcOver
+path 59.20,16.00,100.80,24.00 len44.6 c1 | 2effaa00 stroke w10.00 round none MaskFilter.blur(BlurStyle.normal, 6.0) srcOver
+save
+translate 59.20,27.90
+scale 2.20,1.00
+translate -59.20,-27.90
+circle 59.20,27.90 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 59.20,24.00 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 59.20,24.00 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 59.20,24.00 r0.91 | 8cffffff fill w0.00 butt none - srcOver
+save
+translate 63.36,26.30
+scale 2.20,1.00
+translate -63.36,-26.30
+circle 63.36,26.30 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 63.36,22.40 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 63.36,22.40 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 63.36,22.40 r0.91 | 8cffffff fill w0.00 butt none - srcOver
+save
+translate 67.52,24.70
+scale 2.20,1.00
+translate -67.52,-24.70
+circle 67.52,24.70 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 67.52,20.80 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 67.52,20.80 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 67.52,20.80 r0.91 | 8cffffff fill w0.00 butt none - srcOver
+save
+translate 71.68,23.10
+scale 2.20,1.00
+translate -71.68,-23.10
+circle 71.68,23.10 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 71.68,19.20 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 71.68,19.20 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 71.68,19.20 r0.91 | 8cffffff fill w0.00 butt none - srcOver
+save
+translate 75.84,21.50
+scale 2.20,1.00
+translate -75.84,-21.50
+circle 75.84,21.50 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 75.84,17.60 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 75.84,17.60 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 75.84,17.60 r0.91 | 8cffffff fill w0.00 butt none - srcOver
+save
+translate 80.00,19.90
+scale 2.20,1.00
+translate -80.00,-19.90
+circle 80.00,19.90 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 80.00,16.00 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 80.00,16.00 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 80.00,16.00 r0.91 | 8cffffff fill w0.00 butt none - srcOver
+save
+translate 84.16,21.50
+scale 2.20,1.00
+translate -84.16,-21.50
+circle 84.16,21.50 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 84.16,17.60 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 84.16,17.60 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 84.16,17.60 r0.91 | 8cffffff fill w0.00 butt none - srcOver
+save
+translate 88.32,23.10
+scale 2.20,1.00
+translate -88.32,-23.10
+circle 88.32,23.10 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 88.32,19.20 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 88.32,19.20 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 88.32,19.20 r0.91 | 8cffffff fill w0.00 butt none - srcOver
+save
+translate 92.48,24.70
+scale 2.20,1.00
+translate -92.48,-24.70
+circle 92.48,24.70 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 92.48,20.80 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 92.48,20.80 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 92.48,20.80 r0.91 | 8cffffff fill w0.00 butt none - srcOver
+save
+translate 96.64,26.30
+scale 2.20,1.00
+translate -96.64,-26.30
+circle 96.64,26.30 r23.40 | ff000000 fill w0.00 butt gradient - srcOver
+restore
+circle 96.64,22.40 r9.10 | ff000000 fill w0.00 butt gradient - srcOver
+circle 96.64,22.40 r2.60 | ff000000 fill w0.00 butt gradient - srcOver
+circle 96.64,22.40 r0.91 | 8cffffff fill w0.00 butt none - srcOver
