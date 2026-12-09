@@ -91,44 +91,34 @@ class EventThemeLibrary {
     'celebration': EventTheme.genericParty,
   };
 
+  /// Keywords of the catch-all themes. A named event anywhere in the
+  /// sentence wins over them: "party lights for our housewarming" is a
+  /// housewarming (137 patch 4).
+  static const Set<String> _genericKeywords = {
+    'party',
+    'celebrate',
+    'celebration',
+    'holiday',
+    'holidays',
+  };
+
   /// Analyzes a user query and returns the best matching EventTheme with context.
   /// Returns null if no theme matches.
   ///
   /// Algorithm:
   /// 1. Normalize query (lowercase, remove punctuation)
   /// 2. Extract keywords (split on whitespace)
-  /// 3. Check for direct keyword matches
+  /// 3. Find the first named event, left to right: a keyword, a keyword with
+  ///    an ending ("weddings"), or two words that spell one ("house warming",
+  ///    "new home"); only then a catch-all word ("party", "holiday")
   /// 4. Detect context modifiers (party, elegant, formal, fun, etc.)
   /// 5. Return theme with context modifier
   static EventThemeMatch? matchQuery(String query) {
     final normalized = _normalizeQuery(query);
     final words = normalized.split(RegExp(r'\s+'));
 
-    EventTheme? matchedTheme;
-
-    // Direct exact match
-    for (final word in words) {
-      if (_themesByKeyword.containsKey(word)) {
-        matchedTheme = _themesByKeyword[word]!;
-        break;
-      }
-    }
-
-    // Partial word match (e.g., "weddings" matches "wedding")
-    if (matchedTheme == null) {
-      for (final word in words) {
-        for (final keyword in _themesByKeyword.keys) {
-          // Check if word starts with keyword or vice versa (minimum 4 chars overlap)
-          if (word.length >= 4 && keyword.length >= 4) {
-            if (word.startsWith(keyword) || keyword.startsWith(word)) {
-              matchedTheme = _themesByKeyword[keyword]!;
-              break;
-            }
-          }
-        }
-        if (matchedTheme != null) break;
-      }
-    }
+    EventTheme? matchedTheme = _firstTheme(words, generic: false) ??
+        _firstTheme(words, generic: true);
 
     // Compound phrase detection (e.g., "baby shower party")
     if (matchedTheme == null) {
@@ -147,6 +137,40 @@ class EventThemeLibrary {
       theme: matchedTheme,
       context: context,
     );
+  }
+
+  /// The theme of the first word, or pair of adjacent words, in [words] that
+  /// names a keyword: named events only, or only the catch-all ones when
+  /// [generic] is true. A pair must spell a keyword exactly.
+  static EventTheme? _firstTheme(List<String> words, {required bool generic}) {
+    for (var i = 0; i < words.length; i++) {
+      if (i + 1 < words.length) {
+        final pair = '${words[i]}${words[i + 1]}';
+        if (_themesByKeyword.containsKey(pair) &&
+            _genericKeywords.contains(pair) == generic) {
+          return _themesByKeyword[pair];
+        }
+      }
+      final keyword = _keywordFor(words[i]);
+      if (keyword != null && _genericKeywords.contains(keyword) == generic) {
+        return _themesByKeyword[keyword];
+      }
+    }
+    return null;
+  }
+
+  /// The keyword [word] names: the keyword itself, or a keyword of five or
+  /// more letters with an ending ("weddings", "birthdays", "graduations").
+  /// 137 patch 4: the old rule took any shared start of four letters, in
+  /// either direction, so "house" named housewarming, "show" baby shower,
+  /// "part" party and "gradient" graduation.
+  static String? _keywordFor(String word) {
+    if (_themesByKeyword.containsKey(word)) return word;
+    if (word.length < 5) return null;
+    for (final keyword in _themesByKeyword.keys) {
+      if (keyword.length >= 5 && word.startsWith(keyword)) return keyword;
+    }
+    return null;
   }
 
   /// Detects context modifiers in the query to select appropriate pattern variation.
