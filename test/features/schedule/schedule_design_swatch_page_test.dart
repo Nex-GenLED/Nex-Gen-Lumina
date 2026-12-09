@@ -6,7 +6,9 @@
 // recurring list card drew `seg[0].col.take(3)` dots. These drive the page
 // with every network-facing provider faked and check that each surface now
 // draws the stored design's every colour through the shared swatch, and that
-// the swatch's sheet is read-only: no write reaches the repository.
+// the swatch's sheet is read-only: no write reaches the repository. The
+// hero's day list, the day sheet's rows and the pending-change tile are
+// pinned too, so removing any one wiring fails a test.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,6 +30,7 @@ import 'package:nexgen_command/features/schedule/schedule_models.dart';
 import 'package:nexgen_command/features/schedule/schedule_providers.dart';
 import 'package:nexgen_command/features/schedule/solar_scheduling_feature_flag.dart';
 import 'package:nexgen_command/features/schedule/widgets/schedule_design_swatch.dart';
+import 'package:nexgen_command/features/schedule/widgets/timeline_row.dart';
 import 'package:nexgen_command/features/wled/clock_health_providers.dart';
 import 'package:nexgen_command/widgets/schedule_type_badge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -79,6 +82,36 @@ final Set<Color> _triColours = {
   colorFromRgbw(const [0, 0, 255, 0]),
 };
 
+/// A dated night today with its own two-colour design: with [_triColor] it
+/// makes a two-row day.
+CalendarEntry _testNight() => CalendarEntry(
+      entryId: 'user_2',
+      dateKey: _today(),
+      patternName: 'Test Night',
+      color: const Color(0xFFFF0000),
+      onTime: '18:00',
+      offTime: '23:00',
+      brightness: 90,
+      type: CalendarEntryType.user,
+      autopilot: false,
+      wledPayload: const {
+        'seg': [
+          {
+            'fx': 0,
+            'col': [
+              [255, 0, 0, 0],
+              [255, 255, 255, 0],
+            ],
+          },
+        ],
+      },
+    );
+
+final Set<Color> _nightColours = {
+  colorFromRgbw(const [255, 0, 0, 0]),
+  colorFromRgbw(const [255, 255, 255, 0]),
+};
+
 class _FixedCalendar extends CalendarScheduleNotifier {
   _FixedCalendar(Ref ref, List<CalendarEntry> seed) : super(ref, null) {
     state = CalendarEntrySet.fromEntries(seed);
@@ -89,6 +122,7 @@ Future<RecordingWledRepository> _pumpPage(
   WidgetTester tester, {
   List<ScheduleItem> schedules = const [],
   List<CalendarEntry> dated = const [],
+  PendingCalendarChanges? pending,
 }) async {
   tester.view.physicalSize = const Size(800, 1600);
   tester.view.devicePixelRatio = 1.0;
@@ -108,6 +142,8 @@ Future<RecordingWledRepository> _pumpPage(
       solarSchedulingEnabledProvider.overrideWith((_) => Stream.value(false)),
       clockHealthProvider.overrideWith((_) async => null),
       selectedDeviceIpProvider.overrideWith((ref) => null),
+      if (pending != null)
+        pendingCalendarProvider.overrideWith((ref) => pending),
     ],
     page: const MySchedulePage(),
     dock: 1,
@@ -130,6 +166,9 @@ Finder _heroCard() =>
 Finder _weekCell(String dateKey) => find.byWidgetPredicate((w) =>
     w.runtimeType.toString() == '_WeekDayCell' &&
     (w as dynamic).dateKey == dateKey);
+
+Finder _named(String type) =>
+    find.byWidgetPredicate((w) => w.runtimeType.toString() == type);
 
 Finder _heroSwatch() => find
     .descendant(of: _heroCard(), matching: find.byType(ScheduleDesignSwatch))
@@ -297,6 +336,146 @@ void main() {
     await _close(tester);
     expect(_body, findsNothing);
     expect(_writes(repo), before);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      "a two-row day: the hero's ALL 2 SCHEDULES list draws each row's own "
+      'swatch', (tester) async {
+    await _pumpPage(tester, schedules: [_triColor()], dated: [_testNight()]);
+
+    expect(
+        find.descendant(
+            of: _heroCard(), matching: find.text('ALL 2 SCHEDULES')),
+        findsOneWidget);
+    final list = find.descendant(
+        of: _heroCard(), matching: find.byType(DayTimelineList));
+    expect(list, findsOneWidget);
+    final swatches = find.descendant(
+        of: list, matching: find.byType(ScheduleDesignSwatch));
+    expect(swatches, findsNWidgets(2));
+    expect([for (var i = 0; i < 2; i++) _stripColours(tester, swatches.at(i))],
+        unorderedEquals([_triColours, _nightColours]));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'the day sheet: a swatch on every row; its tap opens the design sheet '
+      'over the day sheet and writes nothing', (tester) async {
+    final repo = await _pumpPage(tester,
+        schedules: [_triColor()], dated: [_testNight()]);
+    final before = _writes(repo);
+
+    // The week cell's tap opens the day sheet (its bar has no tap of its own).
+    await _tapAndOpen(tester, _weekCell(_today()));
+    final daySheet = find.byType(BottomSheet);
+    expect(daySheet, findsOneWidget);
+    final rows = find.descendant(
+        of: daySheet, matching: find.byType(TimelineRowTile));
+    expect(rows, findsNWidgets(2));
+    for (var i = 0; i < 2; i++) {
+      expect(
+          find.descendant(
+              of: rows.at(i), matching: find.byType(ScheduleDesignSwatch)),
+          findsOneWidget,
+          reason: 'row $i has its swatch');
+    }
+    final swatches = find.descendant(
+        of: daySheet, matching: find.byType(ScheduleDesignSwatch));
+    expect([for (var i = 0; i < 2; i++) _stripColours(tester, swatches.at(i))],
+        unorderedEquals([_triColours, _nightColours]));
+
+    final tri = find.descendant(
+        of: daySheet,
+        matching: find.byWidgetPredicate(
+            (w) => w is ScheduleDesignSwatch && w.preview.name == 'Tri Color'));
+    await _tapAndOpen(tester, tri);
+    expect(_body, findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      expect(
+          find.descendant(
+              of: _body,
+              matching: find.byKey(ValueKey('schedule-design-color-$i'))),
+          findsOneWidget);
+    }
+    expect(find.text('Edit Recurring Schedule'), findsNothing,
+        reason: 'the swatch tap is not the row tap');
+
+    await _close(tester);
+    expect(_body, findsNothing);
+    expect(rows, findsNWidgets(2), reason: 'the day sheet is still open');
+    expect(_writes(repo), before, reason: 'the sheet writes nothing');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      "a pending-change tile shows the proposed night's every colour in its "
+      '36 dp swatch; its tap shows the design and writes nothing',
+      (tester) async {
+    const five = [
+      [255, 0, 0, 0],
+      [0, 255, 0, 0],
+      [0, 0, 255, 0],
+      [255, 170, 0, 0],
+      [255, 0, 255, 0],
+    ];
+    final proposed = CalendarEntry(
+      entryId: 'u1-p1',
+      dateKey: _today(),
+      patternName: 'Proposed Night',
+      color: const Color(0xFFFF0000),
+      onTime: '18:00',
+      offTime: '23:00',
+      brightness: 80,
+      type: CalendarEntryType.user,
+      autopilot: true,
+      wledPayload: {
+        'seg': [
+          {'fx': 0, 'col': five.sublist(0, 3)},
+          {'fx': 0, 'col': five.sublist(3)},
+        ],
+      },
+    );
+    final repo = await _pumpPage(tester,
+        pending: PendingCalendarChanges(
+            message: 'A test proposal', changes: [proposed]));
+    final before = _writes(repo);
+
+    await _tapAndOpen(
+        tester,
+        find.descendant(
+            of: _named('_PendingChangesBanner'), matching: find.text('Review')));
+    final tile = _named('_PendingEntryTile');
+    expect(tile, findsOneWidget);
+    final swatch =
+        find.descendant(of: tile, matching: find.byType(ScheduleDesignSwatch));
+    expect(swatch, findsOneWidget);
+    expect(tester.getSize(swatch), const Size(36, 36));
+    expect(_stripColours(tester, swatch), {for (final c in five) colorFromRgbw(c)},
+        reason: 'all five colours, though 36 dp holds 4 dots at full size');
+
+    await _tapAndOpen(tester, swatch);
+    expect(_body, findsOneWidget);
+    expect(find.descendant(of: _body, matching: find.text('Proposed Night')),
+        findsOneWidget);
+    for (var i = 0; i < 5; i++) {
+      expect(
+          find.descendant(
+              of: _body,
+              matching: find.byKey(ValueKey('schedule-design-color-$i'))),
+          findsOneWidget);
+    }
+    await _close(tester);
+    expect(_body, findsNothing);
+    expect(tile, findsOneWidget, reason: 'the review sheet is still open');
+
+    await _tapAndOpen(
+        tester,
+        find.descendant(
+            of: _named('_PendingPreviewSheet'), matching: find.text('Cancel')));
+    expect(tile, findsNothing);
+    await _settle(tester);
+    expect(_writes(repo), before, reason: 'nothing was confirmed or written');
     expect(tester.takeException(), isNull);
   });
 }
