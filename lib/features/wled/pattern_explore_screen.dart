@@ -17,6 +17,7 @@ import 'package:nexgen_command/features/dashboard/widgets/channel_selector_bar.d
 import 'package:nexgen_command/features/ai/lumina_bottom_sheet.dart' show showLuminaSheet;
 import 'package:nexgen_command/features/ai/lumina_sheet_controller.dart' show LuminaSheetMode;
 import 'package:nexgen_command/features/explore_patterns/ui/explore_design_system.dart';
+import 'package:nexgen_command/widgets/card_label_box.dart';
 
 /// Helper to execute custom Lumina effects (ID >= 1000).
 /// Returns true if the effect was a custom effect and was executed.
@@ -865,6 +866,13 @@ class _LibraryPaletteResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final nameStyle = Theme.of(context).textTheme.titleSmall?.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.w600,
+        );
+    final descriptionStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: NexGenPalette.textSecondary,
+        );
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       color: Colors.white.withValues(alpha: 0.05),
@@ -901,29 +909,26 @@ class _LibraryPaletteResultCard extends StatelessWidget {
                   child: const Icon(Icons.palette, color: NexGenPalette.cyan),
                 ),
               const SizedBox(width: 16),
-              // Name and description
+              // Name and description. Build 137, item 2: every result keeps
+              // one line for its name and one for a description, so a name
+              // starts at the same place, and every card is the same height,
+              // whether or not the palette has a description (saved designs
+              // and Local Schools have none) and however long the name is.
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      node.name,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
+                    CardLabelBox(node.name, lines: 1, style: nameStyle),
+                    const SizedBox(height: 4),
+                    if (node.description != null)
+                      CardLabelBox(node.description!,
+                          lines: 1, style: descriptionStyle)
+                    else
+                      SizedBox(
+                        height: cardLabelLinesHeight(context, descriptionStyle,
+                            // Drawn under the Card's Material.
+                            base: Theme.of(context).textTheme.bodyMedium),
                       ),
-                    ),
-                    if (node.description != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        node.description!,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: NexGenPalette.textSecondary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
                   ],
                 ),
               ),
