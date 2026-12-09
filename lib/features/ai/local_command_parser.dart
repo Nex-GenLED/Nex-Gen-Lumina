@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/ai/lumina_command.dart';
 import 'package:nexgen_command/features/scenes/scene_models.dart';
 import 'package:nexgen_command/features/scenes/scene_providers.dart';
@@ -64,6 +65,58 @@ class LocalCommandParser {
   };
 
   // ---------------------------------------------------------------------------
+  // Questions (137 patch 3)
+  // ---------------------------------------------------------------------------
+
+  /// The assistant's names, longest first, for [_leadingAddress].
+  static final String _addressNames = [
+    ...kAssistantAddressPhrases,
+    ...kAssistantAddressTokens,
+  ].map(RegExp.escape).join('|');
+
+  /// A leading "hey" / "ok" and/or the assistant's name ("hey beyond, ...").
+  static final RegExp _leadingAddress = RegExp(
+    r'^(?:(?:hey|hi|ok|okay|so)\b[\s,]*)?'
+    '(?:(?:$_addressNames)'
+    r'\b[\s,]*)?',
+  );
+
+  /// Openers that make a message a question. "can you ..." counts: a question
+  /// never changes the lights. A bare "when" does not ("when the game ends go
+  /// back to warm white" is a command); "when is ..." and "when's ..." do.
+  static final RegExp _questionOpener = RegExp(
+    r'^(?:what|whats|how|hows|why|'
+    r"when(?:'s|\s+(?:is|are|was|were|do|does|did|will|would|can|could|should)\b)|"
+    r'where|which|who|whose|'
+    r'is|are|am|was|were|does|did|do\s+(?:you|i|we|they)|'
+    r'can|could|would|will|should|shall)\b',
+  );
+
+  /// "How about red", "what about the chiefs": suggestions, not questions.
+  static final RegExp _suggestionOpener = RegExp(r'^(?:how|what)\s+about\b');
+
+  static final RegExp _endsWithQuestionMark = RegExp(r'\?[\s!.]*$');
+
+  /// True when [text] is a question: it ends with "?" or opens like one
+  /// ("what's scheduled tomorrow", "how do I set up a schedule", "can you
+  /// turn them on"), after any "hey beyond," in front. Pure.
+  ///
+  /// 137 patch 3: [parse] gives a question no lighting command, LuminaBrain
+  /// skips the tiers that write on their own, and CloudAIProcessor holds back
+  /// any design or action a reply to a question carries.
+  static bool isQuestion(String text) {
+    final t = text
+        .trim()
+        .toLowerCase()
+        .replaceAll('\u2019', "'")
+        .replaceFirst(_leadingAddress, '');
+    if (t.isEmpty) return false;
+    if (_suggestionOpener.hasMatch(t)) return false;
+    if (_endsWithQuestionMark.hasMatch(t)) return true;
+    return _questionOpener.hasMatch(t);
+  }
+
+  // ---------------------------------------------------------------------------
   // Navigation keyword → route / tab mapping
   // ---------------------------------------------------------------------------
 
@@ -114,12 +167,15 @@ class LocalCommandParser {
     }
 
     // Try each parser in priority order. Return the first high-confidence match.
+    // 137 patch 3: a question never becomes a lighting command; only a
+    // navigation request may act on one.
+    final question = isQuestion(input);
     final parsers = [
-      () => _parsePower(input, text),
-      () => _parseBrightness(input, text),
+      if (!question) () => _parsePower(input, text),
+      if (!question) () => _parseBrightness(input, text),
       () => _parseNavigation(input, text),
-      () => _parseSolidColor(input, text),
-      () => _parseScene(input, text, savedScenes),
+      if (!question) () => _parseSolidColor(input, text),
+      if (!question) () => _parseScene(input, text, savedScenes),
     ];
 
     LuminaCommand? best;

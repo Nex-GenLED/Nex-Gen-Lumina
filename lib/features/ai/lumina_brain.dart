@@ -228,11 +228,16 @@ class LuminaBrain {
 
     final historyService = SuggestionHistoryService.instance;
     final isOpenEnded = SuggestionHistoryService.isOpenEndedQuery(userPrompt);
+    // 137 patch 3: a question never changes the lights. The audio tier and
+    // the multi-night plan act on their own, so a question skips both; a
+    // design a later tier composes is held back by CloudAIProcessor.
+    final isQuestion = LocalCommandParser.isQuestion(userPrompt);
 
     // ── PRE-TIER: Audio Intent Detection ──────────────────────────────────
     // Runs before all other tiers so "pulse to music", "audio mode", etc.
-    // always activate Audio Mode directly.
-    {
+    // always activate Audio Mode directly. Not for a question ("what is
+    // audio mode?").
+    if (!isQuestion) {
       final audioResponse = await _handleAudioIntent(ref, userPrompt);
       if (audioResponse != null) return audioResponse;
     }
@@ -263,7 +268,8 @@ class LuminaBrain {
     // BEFORE tier resolution so temporal language doesn't corrupt team/holiday
     // fuzzy matching. e.g. "Royals design every night this week from sunset to sunrise"
     // → lightingIntent="Royals design", temporal=7 days sunset→sunrise
-    {
+    // Not for a question: the plan's first night goes on the lights at once.
+    if (!isQuestion) {
       final compound = CompoundCommandDetector.detect(userPrompt);
       if (compound.isCompound && compound.temporal != null) {
         final scheduledResponse = await _handleCompoundCommand(
