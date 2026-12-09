@@ -20,7 +20,8 @@ import 'package:nexgen_command/theme.dart';
 const double kScheduleSwatchMinDotRadius = 2.2;
 const double kScheduleSwatchMaxDotRadius = 3.0;
 
-/// Most dots a swatch strip draws.
+/// Most dots a swatch strip spreads a few colours over (a design with more
+/// colours than fit gets one dot per colour: scheduleSwatchStripLayout).
 const int kScheduleSwatchMaxDots = 12;
 
 const String kScheduleDesignNoDetails =
@@ -44,9 +45,24 @@ int scheduleSwatchDotCount(double width, double radius) {
   return ((usable / (2.6 * radius)).floor() + 1).clamp(2, kScheduleSwatchMaxDots);
 }
 
+/// The dots a strip swatch [width] x [height] draws for [colorCount]
+/// colours. Normally as many as fit at the height's radius; when the design
+/// holds more colours than that, one dot per colour, the radius shrunk by the
+/// same spacing rule (width - 6r >= (n - 1) x 2.6r) so every colour still
+/// fits and none is dropped.
+({int dots, double radius}) scheduleSwatchStripLayout(
+    double width, double height, int colorCount) {
+  final radius = scheduleSwatchDotRadius(height);
+  final dots = scheduleSwatchDotCount(width, radius);
+  if (colorCount <= dots) return (dots: dots, radius: radius);
+  final fit = width / (6 + 2.6 * (colorCount - 1));
+  return (dots: colorCount, radius: math.min(radius, fit));
+}
+
 /// [colors] as contiguous blocks over [dots] (PixelRenderer cycles its list,
-/// so a list of exactly [dots] entries paints one dot each). More colours
-/// than dots → the first [dots], one each.
+/// so a list of exactly [dots] entries paints one dot each). The swatch
+/// always asks for at least one dot per colour (scheduleSwatchStripLayout);
+/// more colours than dots → the first [dots], one each.
 List<Color> scheduleSwatchBlocks(List<Color> colors, int dots) {
   if (colors.isEmpty || dots <= 0) return const <Color>[];
   final shown = colors.length > dots ? colors.sublist(0, dots) : colors;
@@ -129,15 +145,15 @@ class ScheduleDesignSwatch extends StatelessWidget {
   }
 
   Widget _strip() {
-    final radius = scheduleSwatchDotRadius(height);
-    final dots = scheduleSwatchDotCount(width, radius);
+    final layout =
+        scheduleSwatchStripLayout(width, height, preview.colors.length);
     return SizedBox(
       width: width,
       height: height,
       child: PixelStripPreview(
-        colors: scheduleSwatchBlocks(preview.colors, dots),
-        pixelCount: dots,
-        pixelRadius: radius,
+        colors: scheduleSwatchBlocks(preview.colors, layout.dots),
+        pixelCount: layout.dots,
+        pixelRadius: layout.radius,
         animate: false,
         height: height,
         borderRadius: 8,
@@ -170,15 +186,14 @@ class ScheduleDesignSwatch extends StatelessWidget {
         ),
       );
     }
-    final blocks = colors.length > kScheduleSwatchMaxDots
-        ? colors.sublist(0, kScheduleSwatchMaxDots)
-        : colors;
+    // Every colour the preview holds (at most kScheduleDesignMaxColors), one
+    // block each.
     return Container(
       height: height,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(2),
         boxShadow: [
-          BoxShadow(color: blocks.first.withValues(alpha: 0.6), blurRadius: 4),
+          BoxShadow(color: colors.first.withValues(alpha: 0.6), blurRadius: 4),
         ],
       ),
       child: ClipRRect(
@@ -187,7 +202,7 @@ class ScheduleDesignSwatch extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final c in blocks) Expanded(child: ColoredBox(color: c)),
+            for (final c in colors) Expanded(child: ColoredBox(color: c)),
           ],
         ),
       ),

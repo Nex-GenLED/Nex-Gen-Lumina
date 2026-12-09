@@ -165,6 +165,84 @@ void main() {
       await _expectColourCase(tester,
           seg0: [_red, _green], seg1: [_blue, _amber]);
     });
+
+    // A 36 dp box holds 4 dots at its own radius; a 7-colour design must not
+    // lose 3 of them.
+    testWidgets('more colours than dots: one dot per colour, none dropped',
+        (tester) async {
+      const seven = [
+        _red,
+        _green,
+        _blue,
+        _amber,
+        [255, 0, 255, 0],
+        [0, 255, 255, 0],
+        [255, 255, 255, 0],
+      ];
+      final p = _preview(seven.sublist(0, 4), seven.sublist(4));
+      final want = _expected(seven);
+      expect(p.colors.toSet(), want);
+      expect(scheduleSwatchDotCount(36, scheduleSwatchDotRadius(36)),
+          lessThan(7));
+
+      final report = await pumpAtTextScale(
+        tester,
+        Row(
+          children: [
+            ScheduleDesignSwatch(preview: p, width: 36, height: 36),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text('A long holiday design name that has to wrap'),
+            ),
+          ],
+        ),
+        profile: _p320x2,
+      );
+      expect(report.ofKind(TextScaleDefectKind.overflow), isEmpty,
+          reason: report.describe());
+
+      final strip = tester.widget<PixelStripPreview>(_strip);
+      expect(strip.pixelCount, 7);
+      expect(strip.colors.toSet(), want, reason: 'every colour has a dot');
+      expect(_rendered(tester).toSet(), want);
+      // The shrunk dots still fit 36 dp without touching.
+      final r = strip.pixelRadius!;
+      expect((36 - 6 * r) / 6, greaterThanOrEqualTo(2 * r));
+
+      await _openSheet(tester);
+      for (var i = 0; i < 7; i++) {
+        expect(_chip(i), findsOneWidget, reason: 'colour chip $i');
+      }
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  test('strip layout: at least one dot per colour at every swatch size', () {
+    const sizes = [
+      (36.0, 36.0), // pending tile
+      (36.0, 22.0), // compact timeline row
+      (44.0, 28.0), // timeline row
+      (44.0, 20.0), // list card
+      (52.0, 52.0), // day hero
+    ];
+    for (final (w, h) in sizes) {
+      final ownRadius = scheduleSwatchDotRadius(h);
+      final own = scheduleSwatchDotCount(w, ownRadius);
+      for (var n = 1; n <= kScheduleDesignMaxColors; n++) {
+        final l = scheduleSwatchStripLayout(w, h, n);
+        final at = '${w}x$h, $n colours';
+        if (n <= own) {
+          expect(l.dots, own, reason: at);
+          expect(l.radius, ownRadius, reason: at);
+        } else {
+          expect(l.dots, n, reason: at);
+          expect(l.radius, greaterThan(0), reason: at);
+          expect(l.radius, lessThanOrEqualTo(ownRadius), reason: at);
+          expect((w - 6 * l.radius) / (n - 1), greaterThanOrEqualTo(2 * l.radius),
+              reason: '$at: neighbouring dots do not touch');
+        }
+      }
+    }
   });
 
   group('no design: a neutral icon, and the sheet says so', () {
@@ -313,6 +391,37 @@ void main() {
       expect(colours, _expected([_red, _green, _blue]));
       expect(find.descendant(of: _swatch, matching: find.byType(GestureDetector)),
           findsNothing);
+    });
+
+    testWidgets('more than 12 colours: every colour still gets a block',
+        (tester) async {
+      // 14 distinct lit colours.
+      final fourteen = [
+        for (var k = 0; k < 14; k++) [k * 18, 255 - k * 18, 40, 0],
+      ];
+      final p = _preview(fourteen);
+      expect(p.colors, hasLength(14));
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 40,
+              child: ScheduleDesignSwatch(
+                preview: p,
+                style: ScheduleSwatchStyle.bar,
+                height: 4,
+                interactive: false,
+              ),
+            ),
+          ),
+        ),
+      ));
+      final blocks =
+          find.descendant(of: _swatch, matching: find.byType(ColoredBox));
+      expect(blocks, findsNWidgets(14));
+      expect(
+          {for (var i = 0; i < 14; i++) tester.widget<ColoredBox>(blocks.at(i)).color},
+          _expected(fourteen));
     });
   });
 
