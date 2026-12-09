@@ -200,6 +200,10 @@ class _ExplorePatternsScreenState extends ConsumerState<ExplorePatternsScreen> {
                   // Scrolls rather than overflowing when Larger Text makes the
                   // search bar taller.
                   child: SingleChildScrollView(
+                    // A SingleChildScrollView ignores MediaQuery padding;
+                    // reserve the shell-injected dock inset like the default,
+                    // no-match and results views do.
+                    padding: EdgeInsets.only(bottom: navBarTotalHeight(context)),
                     child: Column(
                       children: [
                         const ExploreShimmerGrid(crossAxisCount: 2, itemCount: 6),

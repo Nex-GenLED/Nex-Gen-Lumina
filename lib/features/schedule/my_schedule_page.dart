@@ -415,15 +415,20 @@ class _MySchedulePageState extends ConsumerState<MySchedulePage> {
           Expanded(
             child: ListView(
               // Build 119: with the generate button hidden nothing below this
-              // list reserves the dock, so the list pads for it itself (the
-              // same term the button used).
+              // list reserves the dock, so the list pads for it itself.
+              // 137: navBarPlusFabHeight, not navBarTotalHeight. This Scaffold
+              // has the "+" FloatingActionButton, which the Scaffold lifts
+              // above the shell-injected dock inset; padding only to the dock
+              // left the FAB over the last schedule card's Edit / Delete /
+              // enable switch (the Edit Profile bug, see navBarPlusFabHeight
+              // in app_colors.dart).
               padding: EdgeInsets.fromLTRB(
                   14,
                   16,
                   14,
                   kWeeklyScheduleGenerationVisible
                       ? 16
-                      : navBarTotalHeight(context) + 16),
+                      : navBarPlusFabHeight(context)),
               children: [
                 // ── Lumina AI card (with fixed schedule creation) ──
                 const _LuminaAICard(),
