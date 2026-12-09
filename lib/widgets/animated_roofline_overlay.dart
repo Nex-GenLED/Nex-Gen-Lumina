@@ -63,6 +63,11 @@ class AnimatedRooflineOverlay extends ConsumerStatefulWidget {
   /// pal 0 — the cycle rendering every caller had before.
   final int? previewPaletteId;
 
+  /// #165 — per-channel power from the last poll (channel index → on). Only
+  /// the Home hero passes it; null draws every channel, as every other host
+  /// always has. See [RooflineLightPainter.channelPower].
+  final Map<int, bool>? channelPower;
+
   const AnimatedRooflineOverlay({
     super.key,
     this.previewColors,
@@ -78,6 +83,7 @@ class AnimatedRooflineOverlay extends ConsumerStatefulWidget {
     this.backgroundColor = const Color(0xFF000000),
     this.colorGroupSize = 1,
     this.spacing = 0,
+    this.channelPower,
   });
 
   @override
@@ -208,6 +214,7 @@ class _AnimatedRooflineOverlayState extends ConsumerState<AnimatedRooflineOverla
             paletteId: effectivePaletteId,
             reverse: effectiveReverse,
             segmentPaths: segmentPaths,
+            channelPower: widget.channelPower,
           ),
           size: Size.infinite,
         );

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexgen_command/features/ai/lumina_channel_apply.dart';
@@ -1033,6 +1034,20 @@ class WledNotifier extends Notifier<WledStateModel> {
     return power;
   }
 
+  /// #165 — hands the Home hero the per-channel power the last trusted poll
+  /// read ([polledChannelPowerProvider]). Display only: nothing that sends
+  /// reads it. Never throws into the poll parse; a fault here leaves [state]
+  /// and polling untouched.
+  void _publishPolledChannelPower(Map<int, bool>? power) {
+    try {
+      final store = ref.read(polledChannelPowerProvider.notifier);
+      final next = power == null ? null : Map<int, bool>.unmodifiable(power);
+      if (!mapEquals(store.state, next)) store.state = next;
+    } catch (e) {
+      debugPrint('WledNotifier: polled channel power publish failed: $e');
+    }
+  }
+
   @override
   WledStateModel build() {
     final s = WledStateModel.initial();
@@ -1080,6 +1095,22 @@ class WledNotifier extends Notifier<WledStateModel> {
       Future.microtask(() {
         if (_disposed) return;
         unawaited(ref.read(controllerDefaultsHealerProvider)());
+      });
+    }, fireImmediately: true);
+    // #165 (display only): a different controller means the hero's
+    // per-channel power is unknown until that controller's first trusted
+    // poll. Keyed by endpoint, so the frequent rebuilds that hand back a
+    // fresh repository for the same controller (#112 connectivity and
+    // profile churn) keep it. Deferred one microtask: this can fire inside
+    // the provider graph's refresh (build 117) and, via fireImmediately,
+    // during build().
+    ref.listen<WledRepository?>(wledRepositoryProvider, (prev, next) {
+      if (polledChannelPowerEndpoint(prev) ==
+          polledChannelPowerEndpoint(next)) {
+        return;
+      }
+      Future.microtask(() {
+        if (!_disposed) _publishPolledChannelPower(null);
       });
     }, fireImmediately: true);
     // Gamma watchdog: the connect heal above fires once per connect, so a
@@ -1335,13 +1366,16 @@ class WledNotifier extends Notifier<WledStateModel> {
         (tokenAtDispatch != null && tokenAtDispatch != _stateApplySeq);
     // Build 133: the per-channel power this poll read, unless a write may
     // have landed after it was dispatched (see [_trustedChannelPower]).
+    final channelPowerTrusted = !suppressVisual &&
+        (channelPowerEpochAtDispatch == null ||
+            channelPowerEpochAtDispatch == _channelPowerEpoch);
     _recordChannelPower(
       data,
-      trusted: !suppressVisual &&
-          (channelPowerEpochAtDispatch == null ||
-              channelPowerEpochAtDispatch == _channelPowerEpoch),
+      trusted: channelPowerTrusted,
       readAt: readAt,
     );
+    // #165: captured now, published once [state] is updated (below).
+    final polledChannelPower = channelPowerTrusted ? _channelPower : null;
     final isOn = (data['on'] as bool?) ?? (data['bri'] != null ? (data['bri'] as int) > 0 : state.isOn);
     final bri = (data['bri'] as int?) ?? state.brightness;
     int speed = state.speed;
@@ -1463,6 +1497,15 @@ class WledNotifier extends Notifier<WledStateModel> {
 
     // Mark that we have received a live fetch
     ref.read(wledStateFreshProvider.notifier).state = true;
+
+    // #165: the hero draws a channel the device reports off as dark. DISPLAY
+    // ONLY (see [polledChannelPowerProvider]). A poll a write may have raced
+    // (the apply window, an optimistic setter, any write since dispatch)
+    // leaves the last published read on screen; a master-off read publishes
+    // unknown, so the next master ON never draws a dark house.
+    if (channelPowerTrusted) {
+      _publishPolledChannelPower(isOn ? polledChannelPower : null);
+    }
 
     // First-poll cold-start is handled by
     // activePresetLabelProvider.reconcileWithDeviceState in
@@ -2621,6 +2664,35 @@ final wledStateProvider = NotifierProvider<WledNotifier, WledStateModel>(WledNot
 /// so the dashboard can show a "Last Known State" indicator until fresh data
 /// arrives.
 final wledStateFreshProvider = StateProvider<bool>((ref) => false);
+
+/// #165 — per-channel power (`seg[].id` → `seg[].on`) as the last trusted
+/// poll read it, for the Home hero to draw a switched-off channel dark.
+/// Segment id = channel index, the convention the channel power chips use.
+///
+/// DISPLAY ONLY. No send path may read it (a source guard enforces this);
+/// power decisions use [WledNotifier]'s own snapshot, which every write
+/// forgets. This one is not cleared by writes: it holds the last trusted
+/// read until the next one, so a brightness drag cannot flash an off channel
+/// lit, and a change the app just sent shows once a poll confirms it.
+///
+/// Null = unknown, and the hero draws every channel as it always has: before
+/// the first poll, while the master is off, after a read with an unreadable
+/// segment, and after a change of controller ([polledChannelPowerEndpoint]).
+final polledChannelPowerProvider =
+    StateProvider<Map<int, bool>?>((ref) => null);
+
+/// #165 — which controller a repository reaches, for resetting
+/// [polledChannelPowerProvider]. A fresh instance for the same endpoint
+/// (connectivity or profile churn, #112) is the same controller; any other
+/// repository (demo, test fakes) compares by instance, and null is null.
+@visibleForTesting
+Object? polledChannelPowerEndpoint(WledRepository? repo) {
+  if (repo is WledService) return 'lan:${repo.baseUrl}';
+  if (repo is CloudRelayRepository) {
+    return 'relay:${repo.controllerId}:${repo.controllerIp}';
+  }
+  return repo;
+}
 
 /// Surfaces the most recent failed WLED command so the dashboard can show
 /// a non-blocking snackbar. Each set carries a timestamp so consecutive

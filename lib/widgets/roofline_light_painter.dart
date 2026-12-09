@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:nexgen_command/features/ar/ar_preview_providers.dart';
 import 'package:nexgen_command/features/wled/solid_palette_blocks.dart';
@@ -132,6 +133,14 @@ class RooflineLightPainter extends CustomPainter {
   /// to normal rendering.
   final bool realIndexMode;
 
+  /// #165 — per-channel power as the device last reported it: channel index
+  /// (= WLED segment id) → on. A channel mapped to `false` is switched off
+  /// and its runs are not drawn; when EVERY listed channel is off nothing is
+  /// drawn on any geometry (mask and arc homes have no per-channel runs). A
+  /// channel that is absent, an empty map, or null draws exactly as before.
+  /// Only the Home hero passes it.
+  final Map<int, bool>? channelPower;
+
   RooflineLightPainter({
     required this.colors,
     this.animationPhase = 0.0,
@@ -153,11 +162,19 @@ class RooflineLightPainter extends CustomPainter {
     this.reverse = false,
     this.segmentPaths,
     this.realIndexMode = false,
+    this.channelPower,
   });
+
+  bool get _everyChannelOff {
+    final power = channelPower;
+    return power != null && power.isNotEmpty && power.values.every((on) => !on);
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     if (!isOn || colors.isEmpty || brightness == 0) return;
+    // #165: every channel switched off on the device → the house is dark.
+    if (_everyChannelOff) return;
 
     final effectiveColors = colors.isEmpty ? [Colors.white] : colors;
     final category = categorizeEffect(effectId);
@@ -167,6 +184,8 @@ class RooflineLightPainter extends CustomPainter {
     if (segmentPaths != null && segmentPaths!.isNotEmpty) {
       for (final seg in segmentPaths!) {
         if (seg.points.length < 2) continue;
+        // #165: a channel switched off on the device draws dark.
+        if (channelPower?[seg.channelIndex] == false) continue;
 
         final canvasPoints = _projectPoints(
           seg.points,
@@ -893,6 +912,7 @@ class RooflineLightPainter extends CustomPainter {
         oldDelegate.paletteId != paletteId ||
         oldDelegate.reverse != reverse ||
         oldDelegate.segmentPaths != segmentPaths ||
-        oldDelegate.realIndexMode != realIndexMode;
+        oldDelegate.realIndexMode != realIndexMode ||
+        !mapEquals(oldDelegate.channelPower, channelPower);
   }
 }

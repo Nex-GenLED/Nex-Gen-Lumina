@@ -687,6 +687,10 @@ class _WledDashboardPageState extends ConsumerState<WledDashboardPage> {
               Positioned.fill(
                 child: Consumer(builder: (context, ref, _) {
                   final isFresh = ref.watch(wledStateFreshProvider);
+                  // #165: what the last poll said about each channel's
+                  // power, so a switched-off channel draws dark. Display
+                  // only.
+                  final channelPower = ref.watch(polledChannelPowerProvider);
                   return LayoutBuilder(
                     builder: (context, constraints) {
                       final targetAspectRatio = constraints.maxWidth / constraints.maxHeight;
@@ -709,6 +713,7 @@ class _WledDashboardPageState extends ConsumerState<WledDashboardPage> {
                           useBoxFitCover: true,
                           colorGroupSize: state.colorGroupSize,
                           spacing: state.spacing,
+                          channelPower: channelPower,
                         ),
                       );
                     },

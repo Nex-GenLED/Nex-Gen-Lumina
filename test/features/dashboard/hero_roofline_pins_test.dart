@@ -2,11 +2,13 @@
 // over a traced house, through the shared Home harness.
 //
 // It pins what the hero draws with every channel on, and with one channel
-// the device reports OFF (bug #165: the overlay is gated on master power only,
-// wled_dashboard_page.dart:686, and the painter has no per-run on/off). It
-// also proves the hero hands the overlay exactly the argument set that
-// test/widgets/roofline_painter_pins_test.dart replays, so those pins pin the
-// hero.
+// the device reports OFF. Bug #165 (off-channel half): the overlay used to be
+// gated on master power only and the painter had no per-run on/off, so an
+// off channel was drawn lit. The hero now reads the per-channel power the
+// last trusted poll reported (polledChannelPowerProvider) and draws that
+// channel dark. It also proves the hero hands the overlay exactly the
+// argument set that test/widgets/roofline_painter_pins_test.dart replays, so
+// those pins pin the hero.
 //
 // Regenerate ON PURPOSE only:
 //   LUMINA_WRITE_PAINTER_PINS=1 TZ=UTC0 flutter test test/features/dashboard/hero_roofline_pins_test.dart
@@ -169,8 +171,8 @@ void main() {
   });
 
   testWidgets(
-      '#165 pin (today): a channel the device reports OFF is drawn exactly '
-      'as if lit', (tester) async {
+      '#165: a channel the device reports OFF draws dark; the others draw as '
+      'before', (tester) async {
     final h = await pumpHomeDashboard(tester,
         state: _solidOn, channels: _ch3, rooflineConfig: _heroTraced());
 
@@ -194,6 +196,7 @@ void main() {
     expect(o.spacing, s.spacing);
     expect(o.mask, isNull);
     expect(o.targetAspectRatio, closeTo(size.width / size.height, 1e-9));
+    expect(o.channelPower, {0: true, 1: true, 2: true});
 
     final allOn = _recordHero(tester);
     final band0 = _band(0, size);
@@ -209,10 +212,58 @@ void main() {
     expectMatchesPin('hero__traced_all_on', allOn);
     expectMatchesPin('hero__traced_ch1_off', ch1Off);
 
-    // TODAY (#165): the hero ignores per-channel power.
-    expect(ch1Off, allOn);
-    expect(_nodesIn(ch1Off, band1), greaterThan(0));
+    expect(_nodesIn(ch1Off, band1), 0,
+        reason: 'a switched-off channel draws dark (#165)');
+    expect(_nodesIn(ch1Off, band0), _nodesIn(allOn, band0));
+    expect(_nodesIn(ch1Off, band2), _nodesIn(allOn, band2));
+    expect(tester.widget<AnimatedRooflineOverlay>(_overlayFinder).channelPower,
+        {0: true, 1: false, 2: true});
 
+    await unmountHome(tester);
+  });
+
+  testWidgets('every channel off while the master is on: no lights drawn',
+      (tester) async {
+    final h = await pumpHomeDashboard(tester,
+        state: _solidOn, channels: _ch3, rooflineConfig: _heroTraced());
+    await _applyPoll(tester, h, _poll([false, false, false]));
+    expect(_overlayFinder, findsOneWidget, reason: 'the master is on');
+    expect(tester.widget<AnimatedRooflineOverlay>(_overlayFinder).channelPower,
+        {0: false, 1: false, 2: false});
+    expect(_recordHero(tester), isEmpty);
+    await unmountHome(tester);
+  });
+
+  testWidgets("an unreadable segment draws every channel (today's look)",
+      (tester) async {
+    final h = await pumpHomeDashboard(tester,
+        state: _solidOn, channels: _ch3, rooflineConfig: _heroTraced());
+    await _applyPoll(tester, h, _poll([true, true, true]));
+    final allOn = _recordHero(tester);
+    await _applyPoll(tester, h, _poll([true, false, true]));
+    expect(_recordHero(tester), isNot(allOn));
+
+    await _applyPoll(tester, h, _poll([true, null, true]));
+    expect(tester.widget<AnimatedRooflineOverlay>(_overlayFinder).channelPower,
+        isNull);
+    expect(_recordHero(tester), allOn);
+    await unmountHome(tester);
+  });
+
+  testWidgets('a master-off read makes the per-channel power unknown',
+      (tester) async {
+    final h = await pumpHomeDashboard(tester,
+        state: _solidOn, channels: _ch3, rooflineConfig: _heroTraced());
+    await _applyPoll(tester, h, _poll([false, false, false]));
+    expect(_recordHero(tester), isEmpty);
+
+    // A timed OFF: master off, every channel off. The hero mounts nothing,
+    // and the read it leaves is UNKNOWN, so the next master ON draws every
+    // channel (null = today's picture, the overlay pins) until a poll says
+    // otherwise.
+    await _applyPoll(tester, h, _poll([false, false, false], master: false));
+    expect(_overlayFinder, findsNothing);
+    expect(h.container.read(polledChannelPowerProvider), isNull);
     await unmountHome(tester);
   });
 }

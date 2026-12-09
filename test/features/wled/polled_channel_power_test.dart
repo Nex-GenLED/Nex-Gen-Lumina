@@ -1,0 +1,335 @@
+// #165 (off-channel half): polledChannelPowerProvider — the per-channel power
+// the last trusted poll read, published by the REAL WledNotifier for the Home
+// hero to draw a switched-off channel dark.
+//
+// DISPLAY ONLY: publishing sends nothing, no send path reads it, and a fault
+// publishing it leaves the poll parse untouched. It holds the last trusted
+// read through polls a write may have raced (so a brightness drag never
+// flashes an off channel lit), goes UNKNOWN (null = today's picture) on a
+// master-off or unreadable read, and resets on a change of controller but not
+// on the #112 churn that hands back a fresh repository for the same one.
+//
+// Every rig test runs the real notifier against a recording controller, with
+// fake time (testWidgets) and an injected clock. Rig copied from
+// test/features/wled/master_power_relight_test.dart.
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexgen_command/features/demo/demo_wled_repository.dart';
+import 'package:nexgen_command/features/neighborhood/neighborhood_providers.dart';
+import 'package:nexgen_command/features/wled/channel_power_payload.dart';
+import 'package:nexgen_command/features/wled/controller_defaults_healer.dart'
+    show controllerDefaultsHealerProvider, ControllerHealReport;
+import 'package:nexgen_command/features/wled/wled_providers.dart';
+import 'package:nexgen_command/features/wled/wled_repository.dart';
+import 'package:nexgen_command/features/wled/wled_service.dart';
+import 'package:nexgen_command/features/wled/zone_providers.dart';
+import 'package:nexgen_command/services/connectivity_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../helpers/recording_wled_repository.dart';
+
+const _threeChannels = [
+  DeviceChannel(id: 0, name: 'Channel 1', start: 0, stop: 100, gpioPin: 2),
+  DeviceChannel(id: 1, name: 'Channel 2', start: 100, stop: 200, gpioPin: 4),
+  DeviceChannel(id: 2, name: 'Channel 3', start: 200, stop: 300, gpioPin: 5),
+];
+
+/// `/json/state` as the device answers it: master + one segment per channel.
+/// A null in [channelsOn] is a segment with no readable `on`.
+Map<String, dynamic> _live({
+  bool master = true,
+  required List<bool?> channelsOn,
+  int bri = 128,
+}) =>
+    <String, dynamic>{
+      'on': master,
+      'bri': bri,
+      'ps': -1,
+      'seg': [
+        for (var i = 0; i < channelsOn.length; i++)
+          <String, dynamic>{
+            'id': i,
+            'start': _threeChannels[i].start,
+            'stop': _threeChannels[i].stop,
+            if (channelsOn[i] != null) 'on': channelsOn[i],
+            'fx': 0,
+            'sx': 128,
+            'ix': 128,
+            'pal': 0,
+            'col': [
+              [0, 0, 255, 0],
+              [0, 0, 0, 0],
+              [0, 0, 0, 0],
+            ],
+          },
+      ],
+    };
+
+/// An injected clock the test moves by hand.
+class _Clock {
+  _Clock(this.now);
+  DateTime now;
+  DateTime call() => now;
+}
+
+/// Lets a test swap the repository the way a change of controller does.
+final _repoSwitch = StateProvider<WledRepository?>((ref) => null);
+
+class _Rig {
+  _Rig(this.container, this.repo);
+  final ProviderContainer container;
+  final RecordingWledRepository repo;
+
+  WledNotifier get notifier => container.read(wledStateProvider.notifier);
+  Map<int, bool>? get shown => container.read(polledChannelPowerProvider);
+}
+
+/// Builds the real notifier, lets its cold-start poll land, and returns the
+/// rig. The caller MUST call [_finish] at the end of the test body.
+Future<_Rig> _start(
+  WidgetTester tester, {
+  required Map<String, dynamic>? live,
+  List<Override> extra = const [],
+}) async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  final repo = RecordingWledRepository(state: live);
+  final clock = _Clock(DateTime.utc(2026, 1, 15, 12));
+  final container = ProviderContainer(overrides: [
+    _repoSwitch.overrideWith((ref) => repo),
+    wledRepositoryProvider.overrideWith((ref) => ref.watch(_repoSwitch)),
+    wledConnectivityStatusProvider.overrideWith(
+      (ref) => Stream<ConnectivityStatus>.value(ConnectivityStatus.local),
+    ),
+    wledNotifierClockProvider.overrideWithValue(clock.call),
+    controllerDefaultsHealerProvider.overrideWithValue(
+        () async => ControllerHealReport()..reachable = false),
+    participatingChannelIdsProvider.overrideWithValue(null),
+    userSyncStatusProvider.overrideWith((ref) => const UserSyncStatus()),
+    deviceChannelsProvider.overrideWithValue(_threeChannels),
+    ...extra,
+  ]);
+  container.listen(wledConnectivityStatusProvider, (_, __) {});
+  container.listen(displayChannelsProvider, (_, __) {});
+  // Building the notifier fires its cold-start poll.
+  container.listen(wledStateProvider, (_, __) {});
+  // Zero-duration pumps drain microtasks only: the cold poll lands, no poll
+  // TIMER fires.
+  await tester.pump();
+  await tester.pump();
+  return _Rig(container, repo);
+}
+
+/// Runs [action] to completion in fake time.
+Future<void> _run(WidgetTester tester, Future<void> Function() action) async {
+  var done = false;
+  Object? error;
+  StackTrace? trace;
+  action().then<void>((_) {
+    done = true;
+  }, onError: (Object e, StackTrace s) {
+    error = e;
+    trace = s;
+    done = true;
+  });
+  for (var i = 0; i < 10 && !done; i++) {
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+  if (error != null) Error.throwWithStackTrace(error!, trace!);
+  expect(done, isTrue, reason: 'the action did not finish in fake time');
+}
+
+Future<void> _finish(WidgetTester tester, _Rig rig) async {
+  await tester.pump(const Duration(milliseconds: 1));
+  rig.container.dispose();
+  await tester.pump(const Duration(milliseconds: 1));
+}
+
+const _ch1Off = {0: true, 1: false, 2: true};
+const _allOn = {0: true, 1: true, 2: true};
+
+void main() {
+  group('publishing', () {
+    testWidgets('the cold poll publishes what the device reports, and sends '
+        'nothing', (tester) async {
+      final rig =
+          await _start(tester, live: _live(channelsOn: const [true, false, true]));
+      expect(rig.shown, _ch1Off);
+      expect(rig.repo.applied, isEmpty);
+      expect(rig.repo.setStates, isEmpty);
+      await _finish(tester, rig);
+    });
+
+    testWidgets('a master-off read publishes unknown', (tester) async {
+      final rig =
+          await _start(tester, live: _live(channelsOn: const [true, false, true]));
+      expect(rig.shown, _ch1Off);
+      rig.notifier.applyStateDataForTest(
+          _live(master: false, channelsOn: const [false, false, false]));
+      expect(rig.shown, isNull);
+      await _finish(tester, rig);
+    });
+
+    testWidgets('a segment without a readable on publishes unknown',
+        (tester) async {
+      final rig =
+          await _start(tester, live: _live(channelsOn: const [true, false, true]));
+      rig.notifier
+          .applyStateDataForTest(_live(channelsOn: const [true, null, true]));
+      expect(rig.shown, isNull);
+      await _finish(tester, rig);
+    });
+  });
+
+  group('holding through polls a write may have raced', () {
+    testWidgets('inside the apply window the last trusted read stays; after '
+        'it the next read replaces it', (tester) async {
+      final rig =
+          await _start(tester, live: _live(channelsOn: const [true, false, true]));
+      rig.notifier.applyLocalPreview(
+          colors: const [Color(0xFFFF0000)], effectId: 0);
+      expect(rig.shown, _ch1Off, reason: 'an apply sends; it does not read');
+
+      rig.notifier
+          .applyStateDataForTest(_live(channelsOn: const [true, true, true]));
+      expect(rig.shown, _ch1Off, reason: 'a poll inside the window is not '
+          'trusted, so the last trusted read stays');
+
+      rig.notifier.debugSetLastLocalApplyAtForTest(null);
+      rig.notifier
+          .applyStateDataForTest(_live(channelsOn: const [true, true, true]));
+      expect(rig.shown, _allOn);
+      await _finish(tester, rig);
+    });
+
+    testWidgets('a write never clears it (a brightness drag cannot flash an '
+        'off channel lit)', (tester) async {
+      final rig =
+          await _start(tester, live: _live(channelsOn: const [true, false, true]));
+      final seen = <Map<int, bool>?>[];
+      rig.container.listen<Map<int, bool>?>(
+          polledChannelPowerProvider, (_, next) => seen.add(next));
+      await _run(tester,
+          () => rig.notifier.setBrightness(90, isManualChange: false));
+      expect(rig.repo.writeCount, greaterThan(0), reason: 'the drag was sent');
+      expect(seen, isNot(contains(null)));
+      expect(rig.shown, _ch1Off);
+      await _finish(tester, rig);
+    });
+  });
+
+  group('a change of controller', () {
+    testWidgets('another controller resets it; its first poll publishes',
+        (tester) async {
+      final rig =
+          await _start(tester, live: _live(channelsOn: const [true, false, true]));
+      expect(rig.shown, _ch1Off);
+
+      final other =
+          RecordingWledRepository(state: _live(channelsOn: const [true, true, true]));
+      rig.container.read(_repoSwitch.notifier).state = other;
+      // The repository listener runs on the next read; the reset is one
+      // microtask later.
+      rig.container.read(wledRepositoryProvider);
+      await tester.pump();
+      expect(rig.shown, isNull, reason: 'unknown until the new controller '
+          'answers');
+
+      await _run(tester, rig.notifier.debugPollOnce);
+      expect(rig.shown, _allOn);
+      await _finish(tester, rig);
+    });
+
+    test('the endpoint key: same address = same controller', () {
+      expect(polledChannelPowerEndpoint(WledService('http://192.0.2.10')),
+          polledChannelPowerEndpoint(WledService('http://192.0.2.10')));
+      expect(polledChannelPowerEndpoint(WledService('http://192.0.2.10')),
+          isNot(polledChannelPowerEndpoint(WledService('http://192.0.2.11'))));
+      expect(polledChannelPowerEndpoint(WledService('http://192.0.2.10')),
+          isNot(polledChannelPowerEndpoint(null)));
+      expect(polledChannelPowerEndpoint(null), isNull);
+      // Any other repository compares by instance.
+      final demo = DemoWledRepository();
+      expect(polledChannelPowerEndpoint(demo), same(demo));
+      expect(polledChannelPowerEndpoint(DemoWledRepository()),
+          isNot(polledChannelPowerEndpoint(DemoWledRepository())));
+    });
+
+    test(
+        'a connectivity re-emission (fresh repository, same address) keeps '
+        'the hero map (#112)', () {
+      // The listener resets only when the key differs; a rebuild that hands
+      // back a fresh service for the same controller has the same key.
+      final before = WledService('http://192.0.2.10');
+      final after = WledService('http://192.0.2.10');
+      expect(identical(before, after), isFalse);
+      expect(polledChannelPowerEndpoint(after),
+          polledChannelPowerEndpoint(before));
+    });
+  });
+
+  group('safety', () {
+    testWidgets('a fault publishing it leaves the poll parse untouched',
+        (tester) async {
+      final rig = await _start(
+        tester,
+        live: _live(channelsOn: const [true, false, true]),
+        extra: [
+          polledChannelPowerProvider.overrideWith(
+              (ref) => throw StateError('display store unavailable')),
+        ],
+      );
+      rig.notifier.applyStateDataForTest(
+          _live(channelsOn: const [true, false, true], bri: 77));
+      expect(rig.container.read(wledStateProvider).brightness, 77);
+      expect(rig.container.read(wledStateFreshProvider), isTrue);
+      await _finish(tester, rig);
+    });
+
+    test("the reviewer's demo controller reports no per-channel power, so "
+        "its hero is unchanged", () async {
+      final state = await DemoWledRepository().getState();
+      expect(state, isNotNull);
+      expect(channelPowerFromState(state!), isNull);
+    });
+  });
+
+  group('display only (#165)', () {
+    List<String> libFiles() => Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .map((f) => f.path.replaceAll(r'\', '/'))
+        .where((p) => p.endsWith('.dart'))
+        .toList()
+      ..sort();
+
+    test('only the notifier and the Home hero name the provider', () {
+      final users = [
+        for (final f in libFiles())
+          if (File(f).readAsStringSync().contains('polledChannelPowerProvider'))
+            f,
+      ];
+      expect(users, [
+        'lib/features/dashboard/wled_dashboard_page.dart',
+        'lib/features/wled/wled_providers.dart',
+      ]);
+    });
+
+    test('the notifier never reads it back', () {
+      final src =
+          File('lib/features/wled/wled_providers.dart').readAsStringSync();
+      expect(RegExp(r'(watch|read)\(polledChannelPowerProvider\)').hasMatch(src),
+          isFalse);
+    });
+
+    test('the hero only watches it, never writes it', () {
+      final src = File('lib/features/dashboard/wled_dashboard_page.dart')
+          .readAsStringSync();
+      expect(src, contains('ref.watch(polledChannelPowerProvider)'));
+      expect(src, isNot(contains('polledChannelPowerProvider.notifier')));
+    });
+  });
+}
