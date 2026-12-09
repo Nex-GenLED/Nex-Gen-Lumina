@@ -300,7 +300,11 @@ void main() {
           actionsBuilder: _designActions);
       _expectAligned(report, rows, dx: _expectedDx(nodes));
       if (cell.textScale == 1.0) {
-        expect(rows.first.cardSize.height, 44);
+        // 13 pt of chrome + a 12 pt name line + a 10 pt effect line: exactly
+        // 44 where the engine rounds line heights to whole points (17 + 14),
+        // up to 46 where it does not (ceil(17.16) + ceil(14.3)).
+        expect(rows.first.cardSize.height, inInclusiveRange(44, 46),
+            reason: 'about the build-136 44 pt row at the default size');
       } else {
         expect(rows.first.cardSize.height, greaterThan(44),
             reason: 'the row grows to hold the name and the effect');

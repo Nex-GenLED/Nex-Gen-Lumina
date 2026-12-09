@@ -130,6 +130,14 @@ void main() {
       _expectTilesAligned(tester, ['w1', 'w2', 'f1', 'f2'], centred: true);
     });
 
+    testWidgets('$label: a forced two-line name starts where a one-line name '
+        'does, on tiles of the same height', (tester) async {
+      final report = await _pump(tester, cell,
+          favorites: [_fav('f1', 'Forced\nTwo Line'), _fav('f2', 'A')]);
+      expect(report.isClean, isTrue, reason: report.describe());
+      _expectTilesAligned(tester, ['w1', 'w2', 'f1', 'f2'], centred: true);
+    });
+
     testWidgets('$label: the add tile is as tall as the tiles', (tester) async {
       final report =
           await _pump(tester, cell, favorites: [_fav('f1', _longName)]);

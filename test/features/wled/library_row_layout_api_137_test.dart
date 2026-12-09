@@ -183,7 +183,11 @@ void main() {
       expect(layout.leadingExtent, 66);
       expect(layout.reserveSubtitle, isTrue);
       expect(layout.subtitleHeight, greaterThan(0));
-      expect(layout.rowHeight, kLibraryRowMinHeight);
+      // 13 pt of chrome + a 12 pt name line + a 10 pt effect line: exactly
+      // 44 where the engine rounds line heights to whole points (17 + 14), up
+      // to 46 where it does not (ceil(17.16) + ceil(14.3)).
+      expect(layout.rowHeight,
+          inInclusiveRange(kLibraryRowMinHeight, kLibraryRowMinHeight + 2));
     });
 
     testWidgets('rows grow with the text, never shrink below 44 pt',
