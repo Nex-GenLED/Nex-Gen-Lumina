@@ -2704,6 +2704,42 @@ commit — merging `main` into this tree will collide with the untracked copies.
     `lib/features/schedule/timer_table_write_lock.dart`, `lib/features/site/settings_page.dart`.
     Related: **#193**, **#196**.
 
+- [ ] **#200 — THE iOS RUNNER DOES NOT ADOPT THE UIScene LIFECYCLE: an Xcode 27 build is killed at
+  launch on iOS 27, so the iOS release build is pinned to Xcode 26.6** (filed 2026-12-09 from the
+  build 135 commits)
+  - Status: **OPEN — not fixed; contained by the pin in build 135** · Severity: **P2** · Evidence:
+    **reported** (build 134, TestFlight 372, built with Xcode 27.2 because of `xcode: latest`; UIKit
+    kills it at launch on iOS 27; commit `4c653e7`) + **verified-by-source** @ `c43c5b8`
+    (= `build-136`): `ios/Runner/Info.plist` has no `UIApplicationSceneManifest`, and
+    `ios/Runner/AppDelegate.swift` is a `FlutterAppDelegate` with no scene delegate.
+  - **Containment.** `codemagic.yaml`, iOS Release workflow: `xcode: 26.6` and `cocoapods: 1.16.2`
+    (`4c653e7`, build 135), the toolchain Codemagic #369 used for build 133.
+    `test/config/codemagic_ios_release_toolchain_test.dart` (`3708cf2`, three tests) fails unless
+    the workflow gives exactly those values, and its message says not to move to Xcode 27 until the
+    Runner adopts UIScene.
+  - **Fix shape (not built):** migrate the Runner to the UIScene lifecycle as its own change (the
+    pin commit calls it "separate, later work"); move the Xcode pin and the test's constants only
+    after a build made with the new Xcode is seen to open on iOS 27.
+  - Files: `ios/Runner/Info.plist`, `ios/Runner/AppDelegate.swift`, `codemagic.yaml`,
+    `test/config/codemagic_ios_release_toolchain_test.dart`. Related: BUILD_LEDGER +135.
+
+- [ ] **#201 — `scripts/signing_inputs.sh` INSTALLS THE RELEASE SIGNING INPUTS BUT CANNOT REMOVE
+  THEM: the copies stay in a build worktree until someone deletes them by hand** (filed 2026-12-09
+  from the ANDROID +136 build)
+  - Status: **OPEN — not fixed** · Severity: **P3** · Evidence: **verified-by-source** @ `c43c5b8`
+    (the script takes `verify`, the default, and `install`; any other argument prints its usage
+    line) + **verified-in-practice** (ANDROID +136, 2026-12-08).
+  - `install` is the only sanctioned way to put `android/key.properties`,
+    `android/app/nex-gen-lumina.keystore` and `android/app/google-services.json` into a build
+    worktree (BUILD_LEDGER convention 3); there is no matching way to take them out. The +133 and
+    +134 sessions deleted their copies by literal path after the build. The +136 session had no
+    sanctioned command for it and left all three, git-ignored, in its worktree for the owner to decide.
+  - **Fix shape (not built):** a `remove` subcommand that deletes only those three git-ignored
+    paths, refuses to run in the main checkout, and confirms they are gone; the ANDROID row records
+    its use.
+  - Files: `scripts/signing_inputs.sh`, `docs/BUILD_LEDGER.md` (convention 3). Related:
+    BUILD_LEDGER ANDROID +136.
+
 - [x] **#122 — "NEXT THREE NIGHTS" IS NOT A MULTI-NIGHT REQUEST (smoke F3): the compound detector
   matches "days" only**
   - Status: **DONE 78fd273 on `fix/112-dated-scheduling` (2026-10-01), NOT merged — nights / evenings / weeks / through-day / next-week detected; phrase table test added** · Severity: **P2**
@@ -2773,6 +2809,17 @@ commit — merging `main` into this tree will collide with the untracked copies.
     release.
   - Files: `android/gradle/wrapper/gradle-wrapper.properties`, `android/settings.gradle`,
     `android/gradle.properties`. Related: BUILD_LEDGER convention 5, **#126**, **#127**.
+  - **Build 136 (2026-12-08): still open, now on the pinned Flutter 3.47.9.** On 3.47.9 with JDK 17,
+    `flutter build apk --debug` failed: "Your project's Gradle version (8.12.0) is lower than
+    Flutter's minimum supported version of 8.14.0." The wrapper, `settings.gradle`, both
+    `build.gradle` files and `gradle.properties` are byte-identical to build-135, so build-135 fails
+    the same way. Flutter's suggested bypass, `--android-skip-build-dependency-validation`, built a
+    debug APK (information only, not installed); no release artifact uses it. Each 3.47.9 run's
+    migrator still rewrites `analysis_options.yaml`, `pubspec.lock` and `android/gradle.properties`
+    (adding `android.builtInKotlin=false` and `android.newDsl=false`); all three were reverted. The
+    build-136 debug APK (no bypass flag) and the +136 AAB were built on 3.41.2 with JDK 17; every
+    Android artifact since +111 was built on 3.41.2 (BUILD_LEDGER +136 and ANDROID +136; build 136
+    integration report §7 and §12).
 
 - [ ] **#126 — FIREBASE ANDROID APP ID MISMATCH: the app initialises the legacy Dreamflow-era Android
   registration while the package is `com.nexgenled.lumina`**
@@ -4805,6 +4852,13 @@ commit — merging `main` into this tree will collide with the untracked copies.
     metric, whose entire job is telling adopted builds from stale ones.
   - Fix: add `package_info_plus` post-submission and read the real version, or add the bump
     to the release checklist next to the `versionCode` bump.
+  - **2026-12-08 (build 136):** `kStaffAuthTelemetryAppVersion` is an alias of `kAppVersion`
+    (`lib/features/installer/staff_auth_telemetry.dart:58`), so the one literal to bump by hand is in
+    `lib/app_version.dart`. The build-136 release brief named only `pubspec.yaml`; the integrator
+    bumped `lib/app_version.dart` with it (`c43c5b8`), as every earlier version commit did. Left
+    alone, build 136 would have shown 2.5.10+135 in the app and stamped +135 on `debug_errors` and
+    installer telemetry. No test checks that `kAppVersion` matches the `version:` line in
+    `pubspec.yaml` (build 136 integration report §6).
 
 - [ ] **P3-61 — Aborting the wizard after customer-account creation is unrecoverable in-app**
   - Status: OPEN · Evidence: source-proven (2026-07-30)
@@ -4868,6 +4922,14 @@ commit — merging `main` into this tree will collide with the untracked copies.
     `lib` is on disk without building. `npm run deploy` chains the build; the bare form does not.
   - Fix: gitignore `functions/lib`, rely on the predeploy build hook. ~1h. Removes the failure
     mode entirely rather than re-fixing the artifact each time.
+  - **2026-12-08 (build 136 integration):** `functions/lib` at build-136 is byte-identical to
+    build-135, while the rename (`7b834fb`) changed `functions/src`. Compiling rewrites 8 tracked
+    files (`createCustomerAccount`, `onSalesJobStatusChanged`, `scheduling-system-prompt` and
+    `sendWeeklyBrief`, each `.js` and `.js.map`), so the tracked output is stale against the source.
+    Plain `npm test` fails 23 of 28 suites ("Cannot find module '../../lib/…'") at build-135 and
+    build-136 alike: the unit tests run against compiled output in `functions/lib/`, which is
+    git-ignored except for 78 force-added files. `test:unit` (`tsc && jest`) passes 28 / 28 suites
+    and 623 / 623 tests (build 136 integration report §5 and §10).
 
 - [ ] **P3-54 — `minifyEnabled = false` in the release buildType → 65 MB AAB**
   - Status: OPEN · Evidence: verified-by-code (2026-07-30) — `android/app/build.gradle:60-61`
