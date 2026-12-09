@@ -20,6 +20,7 @@ import '../services/group_autopilot_service.dart';
 import '../services/path1_complement_theme.dart';
 import '../services/path1_game_day_snapshot.dart';
 import 'game_day_setup_screen.dart';
+import '../../../widgets/card_label_box.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // FEATURED PATTERNS — Curated quick-picks sourced from the LIVE catalog (#11b)
@@ -513,28 +514,15 @@ class _SyncControlPanelState extends ConsumerState<SyncControlPanel> {
   }
 
   Widget _buildFeaturedStrip(List<SyncPatternAssignment> featured) {
-    return SizedBox(
-      height: 88,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: featured.length,
-        itemBuilder: (ctx, i) {
-          final pattern = featured[i];
-          final isSelected = _globalPattern != null &&
-              _globalPattern!.name == pattern.name &&
-              _globalPattern!.effectId == pattern.effectId;
-          return _FeaturedPatternCard(
-            pattern: pattern,
-            isSelected: isSelected,
-            onTap: () => setState(() {
-              _globalPattern = pattern;
-              _selectedSpeed = pattern.speed;
-              _selectedIntensity = pattern.intensity;
-              _selectedBrightness = pattern.brightness;
-            }),
-          );
-        },
-      ),
+    return SyncFeaturedStrip(
+      featured: featured,
+      selected: _globalPattern,
+      onSelected: (pattern) => setState(() {
+        _globalPattern = pattern;
+        _selectedSpeed = pattern.speed;
+        _selectedIntensity = pattern.intensity;
+        _selectedBrightness = pattern.brightness;
+      }),
     );
   }
 
@@ -1417,6 +1405,48 @@ class _SyncControlPanelState extends ConsumerState<SyncControlPanel> {
 // ═════════════════════════════════════════════════════════════════════════════
 
 /// Featured pattern card for the horizontal strip.
+/// The Popular strip: one card per featured design, [selected] marked.
+///
+/// Its own widget (build 137, item 2) so the cards' geometry can be tested
+/// without the whole [SyncControlPanel], which reads the signed-in user.
+class SyncFeaturedStrip extends StatelessWidget {
+  const SyncFeaturedStrip({
+    super.key,
+    required this.featured,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<SyncPatternAssignment> featured;
+  final SyncPatternAssignment? selected;
+  final ValueChanged<SyncPatternAssignment> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final picked = selected;
+    return SizedBox(
+      // 88 pt at the default text size, as before; taller with Larger Text
+      // so two name lines and the effect line still fit.
+      height: _FeaturedPatternCard.stripHeight(context),
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: featured.length,
+        itemBuilder: (ctx, i) {
+          final pattern = featured[i];
+          final isSelected = picked != null &&
+              picked.name == pattern.name &&
+              picked.effectId == pattern.effectId;
+          return _FeaturedPatternCard(
+            pattern: pattern,
+            isSelected: isSelected,
+            onTap: () => onSelected(pattern),
+          );
+        },
+      ),
+    );
+  }
+}
+
 class _FeaturedPatternCard extends StatelessWidget {
   final SyncPatternAssignment pattern;
   final bool isSelected;
@@ -1428,10 +1458,42 @@ class _FeaturedPatternCard extends StatelessWidget {
     required this.onTap,
   });
 
+  // Build 137, item 2: every card in the strip puts its name and its effect
+  // on the same lines, whatever the name's length and whichever card is
+  // selected. The name keeps two lines' room (a one-line name sits on the
+  // first), the selected card's check sits at the end of the colour bar
+  // rather than under the effect, and its 2 pt border takes 1 pt of its
+  // padding, so picking a card moves nothing on it.
+
+  /// Padding plus border on each side: 10 + 1, or 9 + 2 when selected.
+  static const double _kInset = 11;
+
+  /// The colour-bar row, as tall as the selected card's check.
+  static const double _kCheckSize = 14;
+
+  /// The strip's height at the default text size (build 136).
+  static const double _kMinStripHeight = 88;
+
+  // Size and weight only: what the name and effect lines measure with.
+  static const TextStyle _kNameMetrics =
+      TextStyle(fontSize: 11, fontWeight: FontWeight.w600);
+  static const TextStyle _kEffectMetrics = TextStyle(fontSize: 9);
+
+  /// Height of the strip, and so of every card: room for the colour-bar row,
+  /// two name lines and the effect line at the current text size.
+  static double stripHeight(BuildContext context) {
+    final needed = 2 * _kInset +
+        _kCheckSize +
+        cardLabelLinesHeight(context, _kNameMetrics, lines: 2) +
+        cardLabelLinesHeight(context, _kEffectMetrics);
+    return needed > _kMinStripHeight ? needed : _kMinStripHeight;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = pattern.colorObjects;
     final effectName = WledEffectsCatalog.getName(pattern.effectId);
+    final effectStyle = _kEffectMetrics.copyWith(color: Colors.grey.shade500);
 
     return Padding(
       padding: const EdgeInsets.only(right: 10),
@@ -1458,48 +1520,48 @@ class _FeaturedPatternCard extends StatelessWidget {
               width: isSelected ? 2 : 1,
             ),
           ),
-          padding: const EdgeInsets.all(10),
+          padding: EdgeInsets.all(_kInset - (isSelected ? 2 : 1)),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Color bar
-              Container(
-                height: 4,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: colors.isEmpty ? [Colors.grey] : colors,
-                  ),
-                  borderRadius: BorderRadius.circular(2),
+              // Color bar, with the check at its end on the selected card
+              SizedBox(
+                height: _kCheckSize,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Container(
+                        height: 4,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: colors.isEmpty ? [Colors.grey] : colors,
+                          ),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    if (isSelected) ...[
+                      const SizedBox(width: 4),
+                      const Icon(Icons.check_circle,
+                          color: Colors.cyan, size: _kCheckSize),
+                    ],
+                  ],
                 ),
               ),
               const Spacer(),
-              // Pattern name
-              Text(
+              // Pattern name: two lines' room on every card
+              CardLabelBox(
                 pattern.name,
-                style: TextStyle(
+                lines: 2,
+                style: _kNameMetrics.copyWith(
                   color: isSelected ? Colors.cyan : Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
                 ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
               if (effectName.isNotEmpty)
-                Text(
-                  effectName,
-                  style: TextStyle(
-                    color: Colors.grey.shade500,
-                    fontSize: 9,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              if (isSelected)
-                const Padding(
-                  padding: EdgeInsets.only(top: 2),
-                  child: Icon(Icons.check_circle, color: Colors.cyan, size: 14),
-                ),
+                CardLabelBox(effectName, lines: 1, style: effectStyle)
+              else
+                SizedBox(height: cardLabelLinesHeight(context, effectStyle)),
             ],
           ),
         ),
