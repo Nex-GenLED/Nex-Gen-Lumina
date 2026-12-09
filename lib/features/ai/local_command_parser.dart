@@ -254,11 +254,62 @@ class LocalCommandParser {
   // Brightness
   // ---------------------------------------------------------------------------
 
+  /// 137 patch 2 — the words a brightness command is made of. "N%",
+  /// "brightness N", "up" and "down" make a brightness command only when
+  /// EVERY word of the message is one of these, a number, "%" or the
+  /// assistant's name. So "make it brighter", "turn the lights down" and
+  /// "dim to 30%" still are; "set up a christmas schedule", "slow it down",
+  /// "turn the speed up 30%", "show me 30% off sale colors" and "cancel what
+  /// you set up" are not.
+  static const Set<String> _brightnessWords = {
+    'turn', 'set', 'make', 'bring', 'crank', 'bump', 'dial', 'put', 'go',
+    'increase', 'raise', 'decrease', 'lower', 'reduce', 'boost', 'drop',
+    'brighten', 'darken', 'dim',
+    'up', 'down', 'bright', 'brighter', 'dimmer', 'darker', 'more',
+    'it', 'them', 'the', 'my', 'all', 'lights', 'light', 'brightness',
+    'level', 'a', 'bit', 'little', 'lot', 'tad', 'notch', 'some', 'way',
+    'please', 'to', 'at', 'by', 'of', 'percent', 'just', 'slightly', 'now',
+    'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
+    'ten', 'eleven', 'twelve', 'fifteen', 'twenty', 'thirty', 'forty',
+    'fifty', 'sixty', 'seventy', 'eighty', 'ninety', 'hundred',
+  };
+
+  /// Every word of the assistant's names ("beyond", "ai", "nex", "gen", ...).
+  static final Set<String> _assistantNameWords = {
+    ...kAssistantAddressTokens,
+    for (final name in kAssistantAddressPhrases)
+      ...name.split(RegExp('[^a-z]+')),
+  };
+
+  static final RegExp _numberWord = RegExp(r'^\d{1,3}%?$');
+
+  /// True when every word of [input] (after any "hey beyond," in front)
+  /// belongs to a brightness command. Pure.
+  static bool _isBrightnessOnly(String input) {
+    final words = input
+        .replaceFirst(_leadingAddress, '')
+        .replaceAll(RegExp(r'[^\w\s%]'), ' ')
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty);
+    for (final w in words) {
+      if (_brightnessWords.contains(w) ||
+          _assistantNameWords.contains(w) ||
+          w == '%' ||
+          _numberWord.hasMatch(w)) {
+        continue;
+      }
+      return false;
+    }
+    return true;
+  }
+
   static LuminaCommand? _parseBrightness(String input, String raw) {
+    final brightnessOnly = _isBrightnessOnly(input);
+
     // "X percent" or "X%" — absolute
     final percentMatch =
         RegExp(r'(\d{1,3})\s*(%|percent)').firstMatch(input);
-    if (percentMatch != null) {
+    if (brightnessOnly && percentMatch != null) {
       final pct = int.tryParse(percentMatch.group(1)!) ?? -1;
       if (pct >= 0 && pct <= 100) {
         return LuminaCommand(
@@ -276,7 +327,7 @@ class LocalCommandParser {
     // "set brightness to X"
     final setBriMatch =
         RegExp(r'(?:set\s+)?brightness\s+(?:to\s+)?(\d{1,3})').firstMatch(input);
-    if (setBriMatch != null) {
+    if (brightnessOnly && setBriMatch != null) {
       final val = int.tryParse(setBriMatch.group(1)!) ?? -1;
       if (val >= 0 && val <= 255) {
         return LuminaCommand(
@@ -329,7 +380,8 @@ class LocalCommandParser {
     }
 
     // Relative: "brighter", "darker", "dimmer"
-    if (RegExp(r'\b(brighter|bright(?:er)?|increase|raise|up)\b').hasMatch(input) &&
+    if (brightnessOnly &&
+        RegExp(r'\b(brighter|bright(?:er)?|increase|raise|up)\b').hasMatch(input) &&
         !RegExp(r'\b(color|red|blue|green|white)\b').hasMatch(input)) {
       return LuminaCommand(
         type: LuminaCommandType.brightness,
@@ -338,7 +390,8 @@ class LocalCommandParser {
         rawText: raw,
       );
     }
-    if (RegExp(r'\b(darker|dimmer|dim(?:mer)?|decrease|lower|down)\b')
+    if (brightnessOnly &&
+        RegExp(r'\b(darker|dimmer|dim(?:mer)?|decrease|lower|down)\b')
             .hasMatch(input) &&
         !RegExp(r'\b(color|red|blue|green|white)\b').hasMatch(input)) {
       return LuminaCommand(

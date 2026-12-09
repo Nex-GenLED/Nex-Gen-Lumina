@@ -1801,6 +1801,10 @@ Rules:
     'orange', 'green', 'browns', 'brown', 'wave', 'flames', 'flame', 'crew',
     'union', 'galaxy', 'earthquakes', 'rapids', 'dynamo', 'revolution',
     'nets', 'rockets', 'spurs', 'bucks', 'jets', 'sharks', 'wizards',
+    // 137 patch 2: short aliases that are ordinary words. "it was too
+    // bright, turn it down" is a brightness complaint, not a Washington
+    // team request.
+    'was', 'ten', 'den', 'sea', 'van', 'car', 'min', 'oak', 'pit',
   };
 
   /// True when [query] names a team the app knows: an exact alias match on
