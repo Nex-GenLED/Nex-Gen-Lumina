@@ -8,6 +8,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexgen_command/data/team_led_colors.dart'
+    show hasTeamLedRgb, teamLedRgb;
 import 'package:nexgen_command/features/design/design_color_summary.dart'
     show colorFromRgbw;
 import 'package:nexgen_command/features/schedule/calendar_entry.dart';
@@ -277,6 +279,27 @@ void main() {
           _entry(sourceTag: CalendarEntrySourceTag.gameDay));
       expect(p.effectName, isNull);
       expect(p.colors, [const Color(0xFFFF0000)]);
+    });
+
+    // The lease sends a Game Day row's brand colour as its LED value
+    // (teamLedRgb); the preview shows what is sent, not the calendar paint.
+    test('a Game Day row shows the LED colour the lease sends', () {
+      const brand = 0x203731; // a calibrated team colour
+      expect(hasTeamLedRgb(brand), isTrue);
+      final led = colorFromRgbw(teamLedRgb(brand).toRgbw());
+      expect(led, isNot(const Color(0xFF000000 | brand)));
+
+      final p = scheduleDesignPreviewForEntry(_entry(
+          color: const Color(0xFF000000 | brand),
+          sourceTag: CalendarEntrySourceTag.gameDay));
+      expect(p.colors, [led]);
+      expect(p.effectName, isNull);
+
+      // The lease converts the gameDay tag only; a group row ships as stored.
+      final group = scheduleDesignPreviewForEntry(_entry(
+          color: const Color(0xFF000000 | brand),
+          sourceTag: CalendarEntrySourceTag.gameDayGroup));
+      expect(group.colors, [const Color(0xFF000000 | brand)]);
     });
 
     test('an Off night is off', () {

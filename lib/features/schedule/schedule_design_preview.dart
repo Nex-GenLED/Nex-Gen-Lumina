@@ -10,6 +10,7 @@
 import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart' show immutable;
+import 'package:nexgen_command/data/team_led_colors.dart' show teamLedRgb;
 import 'package:nexgen_command/features/design/design_color_summary.dart'
     show colorFromRgbw, isUnlitRgbw;
 import 'package:nexgen_command/features/design/per_pixel_payload_guard.dart'
@@ -316,13 +317,22 @@ ScheduleDesignPreview scheduleDesignPreviewForEntry(
 
   // Colour only: the lease fires it as a solid (fx 0), white when unset. A
   // Game Day row's look is its team design, which this entry does not carry,
-  // so no effect is claimed for it. The swatch shows the brand colour (the
-  // calendar paint); the lights use the team LED table.
+  // so no effect is claimed for it. Its stored colour is the team's BRAND
+  // colour (the calendar paint); the lease sends that colour's LED value
+  // (teamLedRgb, for the gameDay tag only), so the preview shows that.
   final gameDay = entry.holdsGameDay;
+  final color = entry.color ?? const Color(0xFFFFFFFF);
+  final List<Color> colors;
+  if (entry.sourceTag == CalendarEntrySourceTag.gameDay) {
+    final rgbw = teamLedRgb(color.toARGB32()).toRgbw();
+    colors = isUnlitRgbw(rgbw) ? const <Color>[] : [colorFromRgbw(rgbw)];
+  } else {
+    colors = [color];
+  }
   return ScheduleDesignPreview(
     kind: ScheduleDesignKind.design,
     name: name,
-    colors: [entry.color ?? const Color(0xFFFFFFFF)],
+    colors: colors,
     effectId: gameDay ? null : 0,
     effectName: gameDay ? null : WledEffectsCatalog.getName(0),
     brightnessPercent: pct,
