@@ -20,6 +20,8 @@
 import 'package:flutter/material.dart';
 import 'package:nexgen_command/features/schedule/calendar_entry.dart';
 import 'package:nexgen_command/features/schedule/day_timeline.dart';
+import 'package:nexgen_command/features/schedule/schedule_design_preview.dart';
+import 'package:nexgen_command/features/schedule/widgets/schedule_design_swatch.dart';
 import 'package:nexgen_command/theme.dart';
 import 'package:nexgen_command/utils/time_format.dart';
 
@@ -139,6 +141,12 @@ class TimelineRowTile extends StatelessWidget {
   /// other row. Passed in, like [scopeLabel], so this widget stays pure.
   final String? runnerTag;
 
+  /// 137 — show the row's design as a tappable swatch after the accent rail
+  /// (tap opens a read-only sheet; the rest of the row keeps [onTap]). Off by
+  /// default: the dashboard's Tonight card and every existing caller render
+  /// exactly as before.
+  final bool showDesignSwatch;
+
   const TimelineRowTile({
     super.key,
     required this.entry,
@@ -148,6 +156,7 @@ class TimelineRowTile extends StatelessWidget {
     this.scopeLabel,
     this.controllerLabel,
     this.runnerTag,
+    this.showDesignSwatch = false,
   });
 
   @override
@@ -176,6 +185,20 @@ class TimelineRowTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
+            if (showDesignSwatch)
+              Padding(
+                padding: const EdgeInsets.only(top: 2, right: 10),
+                child: Opacity(
+                  // A suppressed row is dimmed; its swatch with it.
+                  opacity: dim ? 0.45 : 1.0,
+                  child: ScheduleDesignSwatch(
+                    preview: scheduleDesignPreviewForTimelineEntry(entry,
+                        timeFormat: timeFormat),
+                    width: compact ? 36 : 44,
+                    height: compact ? 22 : 28,
+                  ),
+                ),
+              ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -344,6 +367,9 @@ class DayTimelineList extends StatelessWidget {
   /// +114 — resolves a Game Day row's runner tag (server / phone).
   final String? Function(TimelineEntry)? runnerTagFor;
 
+  /// 137 — forwarded to every row ([TimelineRowTile.showDesignSwatch]).
+  final bool showDesignSwatch;
+
   const DayTimelineList({
     super.key,
     required this.timeline,
@@ -355,6 +381,7 @@ class DayTimelineList extends StatelessWidget {
     this.scopeLabelFor,
     this.controllerLabelFor,
     this.runnerTagFor,
+    this.showDesignSwatch = false,
   });
 
   @override
@@ -377,6 +404,7 @@ class DayTimelineList extends StatelessWidget {
             scopeLabel: scopeLabelFor?.call(e),
             controllerLabel: controllerLabelFor?.call(e),
             runnerTag: runnerTagFor?.call(e),
+            showDesignSwatch: showDesignSwatch,
           ),
         if (hidden > 0) TimelineMoreRow(hiddenCount: hidden, onTap: onMoreTap),
       ],

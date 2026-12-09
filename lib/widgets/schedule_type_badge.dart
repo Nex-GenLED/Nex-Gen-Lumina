@@ -366,6 +366,11 @@ class ScheduleIdentityCard extends StatelessWidget {
   /// Row 2 — effect name shown next to color dots.
   final String? effectName;
 
+  /// Row 2 — a widget that replaces the colour dots (137: the schedule tab's
+  /// tappable design swatch). Null keeps the dots; every other caller
+  /// (autopilot preview, neighborhood lists) renders exactly as before.
+  final Widget? previewSwatch;
+
   /// Row 3 — schedule time string (e.g. "7:00 PM → 11:00 PM").
   final String timeLabel;
 
@@ -396,6 +401,7 @@ class ScheduleIdentityCard extends StatelessWidget {
     required this.patternName,
     this.previewColors = const [],
     this.effectName,
+    this.previewSwatch,
     required this.timeLabel,
     this.recurrenceLabel,
     this.teamName,
@@ -476,7 +482,9 @@ class ScheduleIdentityCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildRow1(),
-                  if (previewColors.isNotEmpty || effectName != null) ...[
+                  if (previewSwatch != null ||
+                      previewColors.isNotEmpty ||
+                      effectName != null) ...[
                     const SizedBox(height: 6),
                     _buildRow2(),
                   ],
@@ -536,11 +544,14 @@ class ScheduleIdentityCard extends StatelessWidget {
     );
   }
 
-  /// Row 2: Color dots + effect name.
+  /// Row 2: Color dots (or [previewSwatch]) + effect name.
   Widget _buildRow2() {
     return Row(
       children: [
-        if (previewColors.isNotEmpty) ...[
+        if (previewSwatch != null) ...[
+          previewSwatch!,
+          const SizedBox(width: 8),
+        ] else if (previewColors.isNotEmpty) ...[
           ...previewColors.take(3).map((c) => Container(
                 width: 14,
                 height: 14,
