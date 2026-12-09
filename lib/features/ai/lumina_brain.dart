@@ -1805,6 +1805,10 @@ Rules:
     // bright, turn it down" is a brightness complaint, not a Washington
     // team request.
     'was', 'ten', 'den', 'sea', 'van', 'car', 'min', 'oak', 'pit',
+    // 137 patch 1: single-word aliases that are ordinary words in a tweak
+    // ("keep the current colors but slower").
+    'current', 'sky', 'forest', 'spirit', 'pride', 'dream', 'sparks',
+    'fever', 'liberty', 'mercury', 'courage',
   };
 
   /// True when [query] names a team the app knows: an exact alias match on
@@ -1924,6 +1928,38 @@ Rules:
       'every night', 'recurring', 'turn on at', 'turn off at',
     ];
     return timeKeywords.any((kw) => lower.contains(kw));
+  }
+
+  /// "today" / "tomorrow": a day the tweak prompt cannot act on.
+  static final RegExp _dayWordPattern =
+      RegExp(r'\b(?:today|tomorrow)\b', caseSensitive: false);
+
+  /// "baby blue" / "baby pink" are colours, not a baby shower.
+  static final RegExp _babyColourPattern =
+      RegExp(r'\bbaby\s+(?:blue|pink)\b', caseSensitive: false);
+
+  /// 137 patch 1 — true when [prompt] is a NEW request, not a tweak of the
+  /// design on the lights: a cancel ("cancel tonight"), a question, a
+  /// schedule or a time ("every night this week", "at sunset", "tomorrow"),
+  /// a team by name ("chiefs colors") or a named event ("housewarming
+  /// party"). The refinement prompt can do none of these. The catch-all
+  /// party / holiday themes do not count: "keep the holiday colors but
+  /// slower" is a tweak. Pure.
+  static bool startsNewRequest(String prompt) {
+    if (isEntryDeleteRequest(prompt)) return true;
+    if (LocalCommandParser.isQuestion(prompt)) return true;
+    if (_isScheduleOrTimeQuery(prompt)) return true;
+    if (_dayWordPattern.hasMatch(prompt)) return true;
+    if (CompoundCommandDetector.detect(prompt).temporal != null) return true;
+    if (mentionsKnownTeam(prompt)) return true;
+    final lower = prompt.toLowerCase();
+    if (_babyColourPattern.hasMatch(lower) && !lower.contains('shower')) {
+      return false;
+    }
+    final event = EventThemeLibrary.matchQuery(prompt);
+    return event != null &&
+        event.theme != EventTheme.genericParty &&
+        event.theme != EventTheme.holiday;
   }
 }
 
