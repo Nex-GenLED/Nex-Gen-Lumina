@@ -7,6 +7,7 @@ import 'package:nexgen_command/features/favorites/favorites_picker.dart';
 import 'package:nexgen_command/features/wled/wled_payload_utils.dart';
 import 'package:nexgen_command/models/usage_analytics_models.dart';
 import 'package:nexgen_command/theme.dart';
+import 'package:nexgen_command/widgets/card_label_box.dart';
 
 /// My Favorites on Home: the customer's favourite looks, two to a row, and
 /// EXACTLY ONE "+" to add another (+110 E1, owner item A).
@@ -126,6 +127,7 @@ class _FavoritesGridState extends ConsumerState<FavoritesGrid> {
                         : constraints.maxWidth,
                     child: _AddFavoriteTile(
                       labelled: !hasTiles && statusRow == null,
+                      editing: _editing,
                     ),
                   ),
               ],
@@ -250,13 +252,46 @@ class _FavoritesGridState extends ConsumerState<FavoritesGrid> {
 
 enum _TileAction { replace, remove }
 
+/// Vertical room a tile takes besides its content: 8 + 8 padding and the
+/// 1 + 1 border (a Container pads its child by its border's width).
+const double _kTileVerticalChrome = 18;
+
+/// A favourite tile is never shorter than this (its build-136 height).
+const double _kTileMinHeight = 52;
+
+/// A favourite tile's height: two lines of its name at the current text size
+/// (one-line and two-line names take the same room), and in Edit mode at
+/// least the Replace / Remove buttons. Every tile, the add tile and the
+/// loading / error row use it, so tiles side by side are the same height
+/// and every name starts at the same place whatever its length (build 137,
+/// item 2).
+double _favoriteTileMinHeight(BuildContext context, {required bool editing}) {
+  final label = cardLabelLinesHeight(
+    context,
+    const TextStyle(fontWeight: FontWeight.w600),
+    lines: 2,
+    base: Theme.of(context).textTheme.bodyMedium,
+  );
+  var height = _kTileVerticalChrome + label;
+  if (editing) {
+    // _TileIconButton: a compact IconButton's padded tap target.
+    final buttons = _kTileVerticalChrome +
+        kMinInteractiveDimension +
+        VisualDensity.compact.baseSizeAdjustment.dy;
+    if (buttons > height) height = buttons;
+  }
+  return height > _kTileMinHeight ? height : _kTileMinHeight;
+}
+
 /// The frame every status state is drawn in: the height and outline of a
 /// favorite card, so the section does not jump between states.
 class _FavoritesStatusRow extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
+  final bool editing;
 
-  const _FavoritesStatusRow({required this.child, this.onTap});
+  const _FavoritesStatusRow(
+      {required this.child, this.onTap, this.editing = false});
 
   @override
   Widget build(BuildContext context) {
@@ -266,7 +301,8 @@ class _FavoritesStatusRow extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 52),
+          constraints: BoxConstraints(
+              minHeight: _favoriteTileMinHeight(context, editing: editing)),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.05),
@@ -337,7 +373,8 @@ class _FavoritesErrorRow extends StatelessWidget {
 /// the row and says what it does.
 class _AddFavoriteTile extends StatelessWidget {
   final bool labelled;
-  const _AddFavoriteTile({required this.labelled});
+  final bool editing;
+  const _AddFavoriteTile({required this.labelled, this.editing = false});
 
   @override
   Widget build(BuildContext context) {
@@ -346,6 +383,7 @@ class _AddFavoriteTile extends StatelessWidget {
       label: 'Add a favorite',
       child: _FavoritesStatusRow(
         onTap: () => openFavoritesPicker(context),
+        editing: editing,
         child: Row(
           key: const ValueKey('favorites-add-tile'),
           mainAxisAlignment:
@@ -466,8 +504,10 @@ class _FavoritePatternCard extends ConsumerWidget {
         onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(14),
         child: Container(
-          // A minimum, not a fixed height: the name wraps at large text.
-          constraints: const BoxConstraints(minHeight: 52),
+          // Two name lines' room at every text size (a one-line name keeps
+          // the second line empty), so tiles side by side match.
+          constraints: BoxConstraints(
+              minHeight: _favoriteTileMinHeight(context, editing: editing)),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: patternColors.length == 1
@@ -509,9 +549,12 @@ class _FavoritePatternCard extends ConsumerWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
+                  // Two lines' room for every name, the first line at the
+                  // top: a one-line name starts where a two-line name on the
+                  // next tile does (build 137, item 2).
+                  child: CardLabelBox(
                     favorite.displayName,
-                    key: const ValueKey('favorite-tile-name'),
+                    textKey: const ValueKey('favorite-tile-name'),
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w600,
@@ -524,9 +567,11 @@ class _FavoritePatternCard extends ConsumerWidget {
                         ),
                     // Data, not copy: the full name is in the tile's action
                     // sheet and in Now Playing once applied.
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    lines: 2,
                     textAlign: editing ? TextAlign.start : TextAlign.center,
+                    alignment: editing
+                        ? AlignmentDirectional.topStart
+                        : Alignment.topCenter,
                   ),
                 ),
                 if (editing) ...[
