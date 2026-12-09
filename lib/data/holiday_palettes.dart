@@ -9,11 +9,13 @@ class HolidayPalettes {
     // ---- Added 2026-12-07 (owner's request): two three-colour sets. Moved to
     // the top of the folder and renamed 2026-12-08 (build 137, owner's
     // request): "Retro Bulbs" was "Red, Green & Yellow", "Toy Workshop" was
-    // "Red, Green & Blue". Ids, colours and effects did not change, so
-    // anything that stored an id (favourites, schedules, saved designs, the
-    // generated card ids gen_<id>_fx_<n>) still resolves. Explore lists this
-    // folder in list order: getAllHolidayPaletteNodes uses the index as
-    // sortOrder.
+    // "Red, Green & Blue". Which new name goes on which card is the owner's
+    // assumption, not a confirmed pairing; if it is the other way round,
+    // swap the two `name:` values (and the tests that pin them). Ids,
+    // colours and effects did not change, so anything that stored an id
+    // (favourites, schedules, saved designs, the generated card ids
+    // gen_<id>_fx_<n>) still resolves. Explore lists this folder in list
+    // order: getAllHolidayPaletteNodes uses the index as sortOrder.
     // Same shape as North Pole below: three saturated colours, its effect
     // list, no speed or intensity override. As in the 2026-11-29 block below,
     // the hex is what is SENT and the controller's colour gamma 2.8 lights
@@ -22,8 +24,8 @@ class HolidayPalettes {
     //   yellow #FFDF00 lights (255, 175, 0)   blue #0084FF lights (0, 40, 255)
     // This yellow is meant to read yellow; it is not the gold #FFA800 below.
     // The searchAliases are hidden search words, never shown: the former
-    // display name first, then "holiday", "gold" and "tri-color". The
-    // description carries the colours.
+    // display name first, then "holiday", "gold" (yellow card only),
+    // "tri-color" and "tricolor". The description carries the colours.
     NamedPalette(
       id: 'xmas_redgreenyellow',
       name: 'Retro Bulbs',
