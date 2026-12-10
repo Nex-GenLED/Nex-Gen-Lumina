@@ -1056,6 +1056,38 @@ class WledNotifier extends Notifier<WledStateModel> {
     }
   }
 
+  /// #165 — what a poll a write may have raced (the apply window, an
+  /// optimistic setter, any write since dispatch) does to the hero map.
+  ///
+  /// Such a poll cannot say a channel is OFF: it may have read the device
+  /// before the write landed. It CAN say a channel is lit: polls run one at a
+  /// time, so it read the device after the read the hero holds, and a channel
+  /// it reports lit (master on, segment on) has been switched on since. So it
+  /// only lights channels the hero holds dark (a pattern applied to every
+  /// channel, a channel switched back on while a poll was out) and never
+  /// darkens one; the next trusted poll replaces the whole map as before. If
+  /// a later write has already switched that channel off again, it draws lit
+  /// until that poll, which is how every channel drew before #165.
+  ///
+  /// Display only, like [_publishPolledChannelPower]; never throws into the
+  /// poll parse.
+  void _liftPolledChannelPower(
+    Map<String, dynamic> data, {
+    required bool masterOn,
+  }) {
+    try {
+      final held = _shownChannelPower;
+      if (!masterOn || held == null || !held.containsValue(false)) return;
+      final read = channelPowerFromState(data);
+      if (read == null) return;
+      _publishPolledChannelPower({
+        for (final e in held.entries) e.key: e.value || read[e.key] == true,
+      });
+    } catch (e) {
+      debugPrint('WledNotifier: polled channel power lift failed: $e');
+    }
+  }
+
   @override
   WledStateModel build() {
     final s = WledStateModel.initial();
@@ -1507,12 +1539,16 @@ class WledNotifier extends Notifier<WledStateModel> {
     ref.read(wledStateFreshProvider.notifier).state = true;
 
     // #165: the hero draws a channel the device reports off as dark. DISPLAY
-    // ONLY (see [polledChannelPowerProvider]). A poll a write may have raced
-    // (the apply window, an optimistic setter, any write since dispatch)
-    // leaves the last published read on screen; a master-off read publishes
-    // unknown, so the next master ON never draws a dark house.
+    // ONLY (see [polledChannelPowerProvider]). A trusted master-off read
+    // publishes unknown, so the next master ON never draws a dark house. A
+    // poll a write may have raced (the apply window, an optimistic setter,
+    // any write since dispatch) keeps the last published read on screen,
+    // except that it lights a channel it reports lit
+    // ([_liftPolledChannelPower]).
     if (channelPowerTrusted) {
       _publishPolledChannelPower(isOn ? polledChannelPower : null);
+    } else {
+      _liftPolledChannelPower(data, masterOn: isOn);
     }
 
     // First-poll cold-start is handled by
@@ -2681,7 +2717,9 @@ final wledStateFreshProvider = StateProvider<bool>((ref) => false);
 /// power decisions use [WledNotifier]'s own snapshot, which every write
 /// forgets. This one is not cleared by writes: it holds the last trusted
 /// read until the next one, so a brightness drag cannot flash an off channel
-/// lit, and a change the app just sent shows once a poll confirms it.
+/// lit, and a change the app just sent shows once a poll confirms it. A poll
+/// a write may have raced can only light a channel it holds dark, never
+/// darken one (`_liftPolledChannelPower`).
 ///
 /// Null = unknown, and the hero draws every channel as it always has: before
 /// the first poll, while the master is off, after a read with an unreadable

@@ -5,7 +5,8 @@
 // DISPLAY ONLY: publishing sends nothing, no send path reads it, and a fault
 // publishing it leaves the poll parse untouched. It holds the last trusted
 // read through polls a write may have raced (so a brightness drag never
-// flashes an off channel lit), goes UNKNOWN (null = today's picture) on a
+// flashes an off channel lit), except that such a poll may LIGHT a channel it
+// reports lit, never darken one, goes UNKNOWN (null = today's picture) on a
 // master-off or unreadable read, and resets on a change of controller but not
 // on the #112 churn that hands back a fresh repository for the same one.
 //
@@ -13,6 +14,7 @@
 // fake time (testWidgets) and an injected clock. Rig copied from
 // test/features/wled/master_power_relight_test.dart.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -102,6 +104,25 @@ class _Rig {
 
   WledNotifier get notifier => container.read(wledStateProvider.notifier);
   Map<int, bool>? get shown => container.read(polledChannelPowerProvider);
+}
+
+/// A recording controller whose next read, once [holdNextRead] arms it,
+/// waits for the returned completer and then answers what [state] holds at
+/// that moment: a poll that is out while a write lands.
+class _GatedController extends RecordingWledRepository {
+  _GatedController({super.state});
+
+  Completer<void>? _armed;
+
+  Completer<void> holdNextRead() => _armed = Completer<void>();
+
+  @override
+  Future<Map<String, dynamic>?> getState() async {
+    final gate = _armed;
+    _armed = null;
+    if (gate != null) await gate.future;
+    return super.getState();
+  }
 }
 
 /// Builds the real notifier, lets its cold-start poll land, and returns the
@@ -202,8 +223,8 @@ void main() {
   });
 
   group('holding through polls a write may have raced', () {
-    testWidgets('inside the apply window the last trusted read stays; after '
-        'it the next read replaces it', (tester) async {
+    testWidgets('inside the apply window a read cannot darken a channel; '
+        'after it the next read replaces the map', (tester) async {
       final rig =
           await _start(tester, live: _live(channelsOn: const [true, false, true]));
       rig.notifier.applyLocalPreview(
@@ -211,13 +232,87 @@ void main() {
       expect(rig.shown, _ch1Off, reason: 'an apply sends; it does not read');
 
       rig.notifier
-          .applyStateDataForTest(_live(channelsOn: const [true, true, true]));
-      expect(rig.shown, _ch1Off, reason: 'a poll inside the window is not '
-          'trusted, so the last trusted read stays');
+          .applyStateDataForTest(_live(channelsOn: const [true, false, false]));
+      expect(rig.shown, _ch1Off, reason: 'a poll inside the window may have '
+          'read the device before the apply landed, so it cannot switch '
+          'channel 3 dark');
 
       rig.notifier.debugSetLastLocalApplyAtForTest(null);
       rig.notifier
+          .applyStateDataForTest(_live(channelsOn: const [true, false, false]));
+      expect(rig.shown, {0: true, 1: false, 2: false});
+      await _finish(tester, rig);
+    });
+
+    testWidgets('inside the apply window a read that shows a dark channel lit '
+        'lights it at once (a pattern applied to every channel)',
+        (tester) async {
+      final rig =
+          await _start(tester, live: _live(channelsOn: const [true, false, true]));
+      rig.notifier.applyLocalPreview(
+          colors: const [Color(0xFFFF0000)], effectId: 0);
+      rig.notifier
           .applyStateDataForTest(_live(channelsOn: const [true, true, true]));
+      expect(rig.shown, _allOn, reason: 'not 3.5 s or more later, at the '
+          'first trusted poll after the window');
+      await _finish(tester, rig);
+    });
+
+    testWidgets('a raced read lights only what it shows lit; every other '
+        'channel keeps the held read', (tester) async {
+      final rig = await _start(tester,
+          live: _live(channelsOn: const [true, false, false]));
+      expect(rig.shown, {0: true, 1: false, 2: false});
+      rig.notifier.applyLocalPreview(
+          colors: const [Color(0xFFFF0000)], effectId: 0);
+      rig.notifier
+          .applyStateDataForTest(_live(channelsOn: const [false, true, false]));
+      expect(rig.shown, {0: true, 1: true, 2: false},
+          reason: 'channel 2 lit; channel 1 not darkened; channel 3 still '
+              'dark');
+      await _finish(tester, rig);
+    });
+
+    testWidgets('a raced master-off or unreadable read changes nothing',
+        (tester) async {
+      final rig =
+          await _start(tester, live: _live(channelsOn: const [true, false, true]));
+      rig.notifier.applyLocalPreview(
+          colors: const [Color(0xFFFF0000)], effectId: 0);
+      rig.notifier.applyStateDataForTest(
+          _live(master: false, channelsOn: const [true, true, true]));
+      expect(rig.shown, _ch1Off, reason: 'master off: nothing is lit');
+      rig.notifier
+          .applyStateDataForTest(_live(channelsOn: const [true, null, true]));
+      expect(rig.shown, _ch1Off, reason: 'channel 2 unreadable');
+      await _finish(tester, rig);
+    });
+
+    testWidgets('a poll that was out while a channel was switched back on '
+        'lights it when it lands', (tester) async {
+      final ctl =
+          _GatedController(state: _live(channelsOn: const [true, false, true]));
+      final rig = await _start(tester, live: null, initial: ctl);
+      expect(rig.shown, _ch1Off);
+
+      // The poll goes out BEFORE the chip's write, so it is not trusted.
+      final gate = ctl.holdNextRead();
+      unawaited(rig.notifier.debugPollOnce());
+      await tester.pump();
+      await _run(tester,
+          () => rig.notifier.setChannelPower(1, true, isManualChange: false));
+      expect(ctl.applied, isNotEmpty, reason: 'the ON was sent');
+      expect(rig.shown, _ch1Off, reason: 'the write itself publishes nothing');
+
+      // The device after the ON; then the poll that was out lands.
+      ctl.state = _live(channelsOn: const [true, true, true]);
+      final reads = ctl.getStateCalls;
+      gate.complete();
+      await tester.pump();
+      await tester.pump();
+      // The raced poll counts its read only once the gate opens.
+      expect(ctl.getStateCalls, reads + 1,
+          reason: 'no other read landed: the raced poll did this');
       expect(rig.shown, _allOn);
       await _finish(tester, rig);
     });
