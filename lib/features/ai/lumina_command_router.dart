@@ -44,10 +44,13 @@ class LuminaCommandRouter {
     // TIER 0 — Conversational short-circuit (no AI call, no quota)
     //
     // Catches "thanks!", "awesome", "hi lumina", etc. so they don't burn
-    // claudeProxy quota. Refinement mode skips this — those messages must
-    // reach the cloud to update the active pattern.
+    // claudeProxy quota. Refinement mode skips this — a tweak must reach the
+    // cloud to update the active pattern. 137 patch 1: a NEW request typed
+    // while a design is active is not a tweak; it is handled like the first
+    // message of a conversation, Tier 0 included.
     // ------------------------------------------------------------------
-    if (activePatternContext == null) {
+    if (activePatternContext == null ||
+        !CloudAIProcessor.isRefinementOf(text)) {
       if (_isConversationalAck(text)) {
         stopwatch.stop();
         debugPrint('💬 Tier 0 ack short-circuit [${stopwatch.elapsedMilliseconds}ms]');

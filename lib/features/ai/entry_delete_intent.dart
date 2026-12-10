@@ -267,15 +267,33 @@ final RegExp _kDeleteObject = RegExp(
     r'the ones|what you (made|created|set up|added|scheduled|put)|'
     r'you (made|created|set up|added|scheduled|put))\b');
 
+/// 137 patch 5: a day word straight after any delete verb ("cancel
+/// tonight", "remove today", "delete tomorrow's lights").
+final RegExp _kDeleteVerbThenDay = RegExp(
+    r'\b(delete|remove|cancel|clear|erase|undo|get rid of|take off|wipe)\s+'
+    r'(today|tonight|tomorrow)\b');
+
+/// Delete verbs that never edit a design ("cancel the lights tonight").
+/// "remove the red tonight" and "take off the green tomorrow" are design
+/// edits, so remove / clear / take off need the day word straight after.
+final RegExp _kScheduleOnlyVerb = RegExp(r'\b(cancel|delete|erase)\b');
+
+final RegExp _kDayWord = RegExp(r'\b(today|tonight|tomorrow)\b');
+
 /// True when [prompt] asks to delete, remove, cancel or clear something on
-/// the calendar or schedule — a delete verb AND a schedule noun. Pure.
+/// the calendar or schedule — a delete verb AND a schedule noun, or a day
+/// ("tonight", "tomorrow", "today") straight after the verb or with cancel /
+/// delete / erase. Pure.
 ///
 /// Used by LuminaBrain.chat to skip the local tiers (which would otherwise
 /// compose a design for "delete the Chiefs entries") and by the tier
 /// classifier to route the request to the Smart prompt, which carries the
-/// schema. A plain lighting command ("remove the red", "clear blue") has no
-/// schedule noun and is not matched.
+/// schema. A plain lighting command ("remove the red", "clear blue",
+/// "remove the red tonight") has no schedule noun and is not matched.
 bool isEntryDeleteRequest(String prompt) {
   final t = prompt.toLowerCase().trim();
-  return _kDeleteVerb.hasMatch(t) && _kDeleteObject.hasMatch(t);
+  if (!_kDeleteVerb.hasMatch(t)) return false;
+  return _kDeleteObject.hasMatch(t) ||
+      _kDeleteVerbThenDay.hasMatch(t) ||
+      (_kScheduleOnlyVerb.hasMatch(t) && _kDayWord.hasMatch(t));
 }

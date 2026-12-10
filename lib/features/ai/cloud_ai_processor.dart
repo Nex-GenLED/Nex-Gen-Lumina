@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/ai/ai_consent.dart';
+import 'package:nexgen_command/features/ai/local_command_parser.dart'
+    show LocalCommandParser;
 import 'package:nexgen_command/features/ai/lumina_command.dart';
 import 'package:nexgen_command/features/ai/lumina_brain.dart';
 import 'package:nexgen_command/features/ai/lumina_schedule_flags.dart';
@@ -31,8 +33,10 @@ import 'package:nexgen_command/lumina_ai/lumina_ai_service.dart'
 class CloudAIProcessor {
   /// Process [text] through the cloud AI pipeline and return a structured result.
   ///
-  /// Conversation [history] is used for multi-turn context. If the conversation
-  /// has an [activePatternContext], refinement mode is used instead.
+  /// Conversation [history] is used for multi-turn context. When the
+  /// conversation has an [activePatternContext] AND [text] asks to tweak it
+  /// ([isRefinementOf]), refinement mode is used instead. A reply to a
+  /// question changes nothing ([withoutWritesForQuestion]).
   static Future<LuminaCommandResult> process(
     WidgetRef ref,
     String text, {
@@ -42,8 +46,11 @@ class CloudAIProcessor {
     try {
       String aiResponse;
 
-      // Use refinement path if there's an active pattern context
-      if (activePatternContext != null) {
+      // Refine the active design only when the message asks to tweak it.
+      // 137 patch 1: a new request (a schedule, a cancel, a question, a team,
+      // an event, a fresh look) leaves refinement mode and takes the full
+      // pipeline, which can schedule, delete and answer.
+      if (activePatternContext != null && isRefinementOf(text)) {
         aiResponse = await LuminaBrain.chatRefinement(
           ref,
           text,
@@ -53,7 +60,11 @@ class CloudAIProcessor {
         aiResponse = await LuminaBrain.chat(ref, text);
       }
 
-      return _parseAIResponse(aiResponse, text);
+      final result = _parseAIResponse(aiResponse, text);
+      // 137 patch 3: a question never changes the lights.
+      return LocalCommandParser.isQuestion(text)
+          ? withoutWritesForQuestion(result)
+          : result;
     } on AiConsentRequiredException catch (e) {
       // Lumina AI consent not given (Not now, a grant that didn't save, or no
       // account in the signed-out demo). Nothing was sent. Say so plainly;
@@ -120,6 +131,50 @@ class CloudAIProcessor {
   static LuminaCommandResult parseAiResponseForTest(
           String response, String rawText) =>
       _parseAIResponse(response, rawText);
+
+  /// 137 patch 1 — whether [text], typed while a design is on the lights,
+  /// asks to TWEAK that design ("a little slower", "more red", "tone it
+  /// down", "switch to twinkle"). It does not when
+  /// [LuminaBrain.startsNewRequest] finds a cancel, a question, a schedule or
+  /// time, a team or an event in it. The intent classifier's "new scene" is
+  /// not used here: it also fires on tweaks said with "switch to", "how
+  /// about" or "give me". Pure.
+  static bool isRefinementOf(String text) =>
+      !LuminaBrain.startsNewRequest(text);
+
+  /// 137 patch 3 — added to a reply to a question whose design or action was
+  /// held back, so the reply never stands for a change that did not happen.
+  static const String questionNoChangeNote =
+      "That sounded like a question, so I haven't changed your lights.";
+
+  /// 137 patch 3 — [result] without anything that would change the lights
+  /// NOW: the design (unless a schedule proposal owns it — that asks before
+  /// it writes), a multi-night plan, a post-game session and the season
+  /// autopilot. A delete card stays (it asks first), and the design's
+  /// colours stay as swatches. Returns [result] itself when nothing was held
+  /// back. Pure.
+  static LuminaCommandResult withoutWritesForQuestion(
+      LuminaCommandResult result) {
+    final keepsPayload = result.hasSchedulingIntents;
+    final heldBack = (!keepsPayload && result.wledPayload != null) ||
+        result.scheduleFlags != null ||
+        result.ephemeralSession != null ||
+        result.recurringSportsAutopilot != null;
+    if (!heldBack) return result;
+    final text = result.responseText.trim();
+    return LuminaCommandResult(
+      command: result.command,
+      responseText: text.isEmpty || text == 'Done.'
+          ? questionNoChangeNote
+          : '$text\n\n$questionNoChangeNote',
+      wledPayload: keepsPayload ? result.wledPayload : null,
+      previewColors: result.previewColors,
+      clarificationOptions: result.clarificationOptions,
+      tier: result.tier,
+      deleteCalendarEntries: result.deleteCalendarEntries,
+      schedulingIntents: result.schedulingIntents,
+    );
+  }
 
   /// Parses the raw AI response text into a structured [LuminaCommandResult].
   ///

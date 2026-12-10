@@ -228,11 +228,16 @@ class LuminaBrain {
 
     final historyService = SuggestionHistoryService.instance;
     final isOpenEnded = SuggestionHistoryService.isOpenEndedQuery(userPrompt);
+    // 137 patch 3: a question never changes the lights. The audio tier and
+    // the multi-night plan act on their own, so a question skips both; a
+    // design a later tier composes is held back by CloudAIProcessor.
+    final isQuestion = LocalCommandParser.isQuestion(userPrompt);
 
     // ── PRE-TIER: Audio Intent Detection ──────────────────────────────────
     // Runs before all other tiers so "pulse to music", "audio mode", etc.
-    // always activate Audio Mode directly.
-    {
+    // always activate Audio Mode directly. Not for a question ("what is
+    // audio mode?").
+    if (!isQuestion) {
       final audioResponse = await _handleAudioIntent(ref, userPrompt);
       if (audioResponse != null) return audioResponse;
     }
@@ -263,7 +268,8 @@ class LuminaBrain {
     // BEFORE tier resolution so temporal language doesn't corrupt team/holiday
     // fuzzy matching. e.g. "Royals design every night this week from sunset to sunrise"
     // → lightingIntent="Royals design", temporal=7 days sunset→sunrise
-    {
+    // Not for a question: the plan's first night goes on the lights at once.
+    if (!isQuestion) {
       final compound = CompoundCommandDetector.detect(userPrompt);
       if (compound.isCompound && compound.temporal != null) {
         final scheduledResponse = await _handleCompoundCommand(
@@ -1795,12 +1801,31 @@ Rules:
     'orange', 'green', 'browns', 'brown', 'wave', 'flames', 'flame', 'crew',
     'union', 'galaxy', 'earthquakes', 'rapids', 'dynamo', 'revolution',
     'nets', 'rockets', 'spurs', 'bucks', 'jets', 'sharks', 'wizards',
+    // 137 patch 2: short aliases that are ordinary words. The brightness
+    // rules now pass "it was too bright, turn it down" and "turn the den
+    // lights down" on; they are lighting requests, not Washington or Denver
+    // team requests.
+    'was', 'ten', 'den', 'sea', 'van', 'car', 'min', 'oak', 'pit',
+  };
+
+  /// [_ambiguousTeamWords] plus single-word aliases that are ordinary words
+  /// in a tweak of the design on the lights ("keep the current colors but
+  /// slower", "more sky blue", "a deeper forest green"). Used only by
+  /// [startsNewRequest]: outside a tweak, "current colors" is still a team
+  /// request, as are team nicknames such as "fever colors".
+  static const Set<String> _tweakAmbiguousTeamWords = {
+    ..._ambiguousTeamWords,
+    'current', 'sky', 'forest', 'spirit', 'pride',
   };
 
   /// True when [query] names a team the app knows: an exact alias match on
   /// at least one whole word, and not a lone ordinary word.
   @visibleForTesting
-  static bool mentionsKnownTeam(String query) {
+  static bool mentionsKnownTeam(String query) =>
+      _namesKnownTeam(query, _ambiguousTeamWords);
+
+  /// [mentionsKnownTeam] with [ambiguous] as the lone ordinary words.
+  static bool _namesKnownTeam(String query, Set<String> ambiguous) {
     final cleaned = query.replaceAll(_immediacyPattern, ' ');
     final result = TeamColorResolver.resolve(cleaned);
     if (result == null) return false;
@@ -1811,7 +1836,7 @@ Rules:
     final alias = result.matchedAlias.trim();
     if (alias.contains(' ')) return true;
     if (alias.length < 3) return false;
-    return !_ambiguousTeamWords.contains(alias);
+    return !ambiguous.contains(alias);
   }
 
   /// The words the app knows for a lighting prompt, so a miss can say what
@@ -1914,6 +1939,38 @@ Rules:
       'every night', 'recurring', 'turn on at', 'turn off at',
     ];
     return timeKeywords.any((kw) => lower.contains(kw));
+  }
+
+  /// "today" / "tomorrow": a day the tweak prompt cannot act on.
+  static final RegExp _dayWordPattern =
+      RegExp(r'\b(?:today|tomorrow)\b', caseSensitive: false);
+
+  /// "baby blue" / "baby pink" are colours, not a baby shower.
+  static final RegExp _babyColourPattern =
+      RegExp(r'\bbaby\s+(?:blue|pink)\b', caseSensitive: false);
+
+  /// 137 patch 1 — true when [prompt] is a NEW request, not a tweak of the
+  /// design on the lights: a cancel ("cancel tonight"), a question, a
+  /// schedule or a time ("every night this week", "at sunset", "tomorrow"),
+  /// a team by name ("chiefs colors") or a named event ("housewarming
+  /// party"). The refinement prompt can do none of these. The catch-all
+  /// party / holiday themes do not count: "keep the holiday colors but
+  /// slower" is a tweak. Pure.
+  static bool startsNewRequest(String prompt) {
+    if (isEntryDeleteRequest(prompt)) return true;
+    if (LocalCommandParser.isQuestion(prompt)) return true;
+    if (_isScheduleOrTimeQuery(prompt)) return true;
+    if (_dayWordPattern.hasMatch(prompt)) return true;
+    if (CompoundCommandDetector.detect(prompt).temporal != null) return true;
+    if (_namesKnownTeam(prompt, _tweakAmbiguousTeamWords)) return true;
+    final lower = prompt.toLowerCase();
+    if (_babyColourPattern.hasMatch(lower) && !lower.contains('shower')) {
+      return false;
+    }
+    final event = EventThemeLibrary.matchQuery(prompt);
+    return event != null &&
+        event.theme != EventTheme.genericParty &&
+        event.theme != EventTheme.holiday;
   }
 }
 

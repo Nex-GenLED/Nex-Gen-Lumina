@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/ai/lumina_command.dart';
 import 'package:nexgen_command/features/scenes/scene_models.dart';
 import 'package:nexgen_command/features/scenes/scene_providers.dart';
@@ -64,6 +65,58 @@ class LocalCommandParser {
   };
 
   // ---------------------------------------------------------------------------
+  // Questions (137 patch 3)
+  // ---------------------------------------------------------------------------
+
+  /// The assistant's names, longest first, for [_leadingAddress].
+  static final String _addressNames = [
+    ...kAssistantAddressPhrases,
+    ...kAssistantAddressTokens,
+  ].map(RegExp.escape).join('|');
+
+  /// A leading "hey" / "ok" and/or the assistant's name ("hey beyond, ...").
+  static final RegExp _leadingAddress = RegExp(
+    r'^(?:(?:hey|hi|ok|okay|so)\b[\s,]*)?'
+    '(?:(?:$_addressNames)'
+    r'\b[\s,]*)?',
+  );
+
+  /// Openers that make a message a question. "can you ..." counts: a question
+  /// never changes the lights. A bare "when" does not ("when the game ends go
+  /// back to warm white" is a command); "when is ..." and "when's ..." do.
+  static final RegExp _questionOpener = RegExp(
+    r'^(?:what|whats|how|hows|why|'
+    r"when(?:'s|\s+(?:is|are|was|were|do|does|did|will|would|can|could|should)\b)|"
+    r'where|which|who|whose|'
+    r'is|are|am|was|were|does|did|do\s+(?:you|i|we|they)|'
+    r'can|could|would|will|should|shall)\b',
+  );
+
+  /// "How about red", "what about the chiefs": suggestions, not questions.
+  static final RegExp _suggestionOpener = RegExp(r'^(?:how|what)\s+about\b');
+
+  static final RegExp _endsWithQuestionMark = RegExp(r'\?[\s!.]*$');
+
+  /// True when [text] is a question: it ends with "?" or opens like one
+  /// ("what's scheduled tomorrow", "how do I set up a schedule", "can you
+  /// turn them on"), after any "hey beyond," in front. Pure.
+  ///
+  /// 137 patch 3: [parse] gives a question no lighting command, LuminaBrain
+  /// skips the tiers that write on their own, and CloudAIProcessor holds back
+  /// any design or action a reply to a question carries.
+  static bool isQuestion(String text) {
+    final t = text
+        .trim()
+        .toLowerCase()
+        .replaceAll('\u2019', "'")
+        .replaceFirst(_leadingAddress, '');
+    if (t.isEmpty) return false;
+    if (_suggestionOpener.hasMatch(t)) return false;
+    if (_endsWithQuestionMark.hasMatch(t)) return true;
+    return _questionOpener.hasMatch(t);
+  }
+
+  // ---------------------------------------------------------------------------
   // Navigation keyword → route / tab mapping
   // ---------------------------------------------------------------------------
 
@@ -114,12 +167,15 @@ class LocalCommandParser {
     }
 
     // Try each parser in priority order. Return the first high-confidence match.
+    // 137 patch 3: a question never becomes a lighting command; only a
+    // navigation request may act on one.
+    final question = isQuestion(input);
     final parsers = [
-      () => _parsePower(input, text),
-      () => _parseBrightness(input, text),
+      if (!question) () => _parsePower(input, text),
+      if (!question) () => _parseBrightness(input, text),
       () => _parseNavigation(input, text),
-      () => _parseSolidColor(input, text),
-      () => _parseScene(input, text, savedScenes),
+      if (!question) () => _parseSolidColor(input, text),
+      if (!question) () => _parseScene(input, text, savedScenes),
     ];
 
     LuminaCommand? best;
@@ -198,11 +254,80 @@ class LocalCommandParser {
   // Brightness
   // ---------------------------------------------------------------------------
 
+  /// 137 patch 2 — the words a brightness command is made of. "N%",
+  /// "brightness N", "up" and "down" make a brightness command only when
+  /// EVERY word of the message is one of these, a number, "%" or the
+  /// assistant's name. So "make it brighter", "turn the lights down" and
+  /// "dim to 30%" still are; "set up a christmas schedule", "slow it down",
+  /// "turn the speed up 30%", "show me 30% off sale colors" and "cancel what
+  /// you set up" are not.
+  static const Set<String> _brightnessWords = {
+    'turn', 'set', 'make', 'bring', 'crank', 'bump', 'dial', 'put', 'go',
+    'increase', 'raise', 'decrease', 'lower', 'reduce', 'boost', 'drop',
+    'brighten', 'darken', 'dim',
+    'up', 'down', 'bright', 'brighter', 'dimmer', 'darker', 'more',
+    'it', 'them', 'the', 'my', 'all', 'lights', 'light', 'brightness',
+    'level', 'a', 'bit', 'little', 'lot', 'tad', 'notch', 'some', 'way',
+    'please', 'to', 'at', 'by', 'of', 'percent', 'just', 'slightly', 'now',
+    'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
+    'ten', 'eleven', 'twelve', 'fifteen', 'twenty', 'thirty', 'forty',
+    'fifty', 'sixty', 'seventy', 'eighty', 'ninety', 'hundred',
+  };
+
+  /// Every word of the assistant's names ("beyond", "ai", "nex", "gen", ...).
+  static final Set<String> _assistantNameWords = {
+    ...kAssistantAddressTokens,
+    for (final name in kAssistantAddressPhrases)
+      ...name.split(RegExp('[^a-z]+')),
+  };
+
+  static final RegExp _numberWord = RegExp(r'^\d{1,3}%?$');
+
+  /// True when every word of [input] (after any "hey beyond," in front)
+  /// belongs to a brightness command, with at most one number: in "dim to
+  /// 30% at 10" the second number is a time, not part of the command. Pure.
+  static bool _isBrightnessOnly(String input) {
+    final words = input
+        .replaceFirst(_leadingAddress, '')
+        .replaceAll(RegExp(r'[^\w\s%]'), ' ')
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty);
+    var numbers = 0;
+    for (final w in words) {
+      if (_numberWord.hasMatch(w)) {
+        if (++numbers > 1) return false;
+        continue;
+      }
+      if (_brightnessWords.contains(w) ||
+          _assistantNameWords.contains(w) ||
+          w == '%') {
+        continue;
+      }
+      return false;
+    }
+    return true;
+  }
+
+  /// "set" / "put" / "make" in a message.
+  static final RegExp _setPutMake = RegExp(r'\b(?:set|put|make)\b');
+
+  /// A word that names brightness itself, not just a direction.
+  static final RegExp _brightnessNamed = RegExp(
+      r'\b(?:bright\w*|dark\w*|dim\w*|increase|raise|decrease|lower)\b');
+
+  /// True when [input] uses set / put / make with only a bare "up" or "down"
+  /// for a direction: "set it up" is a set-up and "put them down" is not a
+  /// dim. "make it brighter" and "set brightness up" still name brightness.
+  static bool _isSetPutMakeUpDown(String input) =>
+      _setPutMake.hasMatch(input) && !_brightnessNamed.hasMatch(input);
+
   static LuminaCommand? _parseBrightness(String input, String raw) {
+    final brightnessOnly = _isBrightnessOnly(input);
+
     // "X percent" or "X%" — absolute
     final percentMatch =
         RegExp(r'(\d{1,3})\s*(%|percent)').firstMatch(input);
-    if (percentMatch != null) {
+    if (brightnessOnly && percentMatch != null) {
       final pct = int.tryParse(percentMatch.group(1)!) ?? -1;
       if (pct >= 0 && pct <= 100) {
         return LuminaCommand(
@@ -220,7 +345,7 @@ class LocalCommandParser {
     // "set brightness to X"
     final setBriMatch =
         RegExp(r'(?:set\s+)?brightness\s+(?:to\s+)?(\d{1,3})').firstMatch(input);
-    if (setBriMatch != null) {
+    if (brightnessOnly && setBriMatch != null) {
       final val = int.tryParse(setBriMatch.group(1)!) ?? -1;
       if (val >= 0 && val <= 255) {
         return LuminaCommand(
@@ -273,7 +398,10 @@ class LocalCommandParser {
     }
 
     // Relative: "brighter", "darker", "dimmer"
-    if (RegExp(r'\b(brighter|bright(?:er)?|increase|raise|up)\b').hasMatch(input) &&
+    final setPutMakeUpDown = _isSetPutMakeUpDown(input);
+    if (brightnessOnly &&
+        !setPutMakeUpDown &&
+        RegExp(r'\b(brighter|bright(?:er)?|increase|raise|up)\b').hasMatch(input) &&
         !RegExp(r'\b(color|red|blue|green|white)\b').hasMatch(input)) {
       return LuminaCommand(
         type: LuminaCommandType.brightness,
@@ -282,7 +410,9 @@ class LocalCommandParser {
         rawText: raw,
       );
     }
-    if (RegExp(r'\b(darker|dimmer|dim(?:mer)?|decrease|lower|down)\b')
+    if (brightnessOnly &&
+        !setPutMakeUpDown &&
+        RegExp(r'\b(darker|dimmer|dim(?:mer)?|decrease|lower|down)\b')
             .hasMatch(input) &&
         !RegExp(r'\b(color|red|blue|green|white)\b').hasMatch(input)) {
       return LuminaCommand(
