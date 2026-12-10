@@ -135,9 +135,11 @@ class RooflineLightPainter extends CustomPainter {
 
   /// #165 — per-channel power as the device last reported it: channel index
   /// (= WLED segment id) → on. A channel mapped to `false` is switched off
-  /// and its runs are not drawn; when EVERY listed channel is off nothing is
-  /// drawn on any geometry (mask and arc homes have no per-channel runs). A
-  /// channel that is absent, an empty map, or null draws exactly as before.
+  /// and its runs are not drawn. When EVERY listed channel is off, nothing is
+  /// drawn at all, on any geometry and whatever channels the map leaves out
+  /// (a device read lists every segment, so such a read is a dark house; mask
+  /// and arc homes have no per-channel runs). Otherwise a channel the map
+  /// leaves out draws exactly as before, and so do an empty map and null.
   /// Only the Home hero passes it.
   final Map<int, bool>? channelPower;
 

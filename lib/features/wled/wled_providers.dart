@@ -1034,15 +1034,23 @@ class WledNotifier extends Notifier<WledStateModel> {
     return power;
   }
 
+  /// #165 — what this notifier last wrote to [polledChannelPowerProvider],
+  /// so it never has to read the display store back. [_shownChannelPowerSet]
+  /// is false until the first write lands, so a fresh notifier always writes.
+  Map<int, bool>? _shownChannelPower;
+  bool _shownChannelPowerSet = false;
+
   /// #165 — hands the Home hero the per-channel power the last trusted poll
   /// read ([polledChannelPowerProvider]). Display only: nothing that sends
-  /// reads it. Never throws into the poll parse; a fault here leaves [state]
-  /// and polling untouched.
+  /// reads it, and the notifier itself only ever writes it. Never throws
+  /// into the poll parse; a fault here leaves [state] and polling untouched.
   void _publishPolledChannelPower(Map<int, bool>? power) {
     try {
-      final store = ref.read(polledChannelPowerProvider.notifier);
       final next = power == null ? null : Map<int, bool>.unmodifiable(power);
-      if (!mapEquals(store.state, next)) store.state = next;
+      if (_shownChannelPowerSet && mapEquals(_shownChannelPower, next)) return;
+      ref.read(polledChannelPowerProvider.notifier).state = next;
+      _shownChannelPower = next;
+      _shownChannelPowerSet = true;
     } catch (e) {
       debugPrint('WledNotifier: polled channel power publish failed: $e');
     }

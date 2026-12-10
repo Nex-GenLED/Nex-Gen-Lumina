@@ -79,6 +79,22 @@ class _Clock {
 /// Lets a test swap the repository the way a change of controller does.
 final _repoSwitch = StateProvider<WledRepository?>((ref) => null);
 
+/// A LAN controller at [address] that answers [live] and sends nothing. Two
+/// instances at one address are what the #112 connectivity and profile churn
+/// hands back: a fresh service for the same controller.
+class _LanController extends WledService {
+  _LanController(this.live, {String address = 'http://192.0.2.10'})
+      : super(address);
+
+  final Map<String, dynamic> live;
+
+  @override
+  Future<Map<String, dynamic>?> getState() async => live;
+
+  @override
+  Future<bool> supportsRgbw() async => false;
+}
+
 class _Rig {
   _Rig(this.container, this.repo);
   final ProviderContainer container;
@@ -94,12 +110,13 @@ Future<_Rig> _start(
   WidgetTester tester, {
   required Map<String, dynamic>? live,
   List<Override> extra = const [],
+  WledRepository? initial,
 }) async {
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final repo = RecordingWledRepository(state: live);
   final clock = _Clock(DateTime.utc(2026, 1, 15, 12));
   final container = ProviderContainer(overrides: [
-    _repoSwitch.overrideWith((ref) => repo),
+    _repoSwitch.overrideWith((ref) => initial ?? repo),
     wledRepositoryProvider.overrideWith((ref) => ref.watch(_repoSwitch)),
     wledConnectivityStatusProvider.overrideWith(
       (ref) => Stream<ConnectivityStatus>.value(ConnectivityStatus.local),
@@ -258,16 +275,43 @@ void main() {
           isNot(polledChannelPowerEndpoint(DemoWledRepository())));
     });
 
-    test(
+    testWidgets(
         'a connectivity re-emission (fresh repository, same address) keeps '
-        'the hero map (#112)', () {
-      // The listener resets only when the key differs; a rebuild that hands
-      // back a fresh service for the same controller has the same key.
-      final before = WledService('http://192.0.2.10');
-      final after = WledService('http://192.0.2.10');
-      expect(identical(before, after), isFalse);
-      expect(polledChannelPowerEndpoint(after),
-          polledChannelPowerEndpoint(before));
+        'the hero map (#112)', (tester) async {
+      // Driven through the REAL notifier's repository listener: a listener
+      // that compared repositories by instance would reset the map here, and
+      // the off channel would flash lit on every churn (every 30 s or 120 s).
+      final live = _live(channelsOn: const [true, false, true]);
+      final rig =
+          await _start(tester, live: live, initial: _LanController(live));
+      expect(rig.shown, _ch1Off);
+
+      final fresh = _LanController(live);
+      rig.container.read(_repoSwitch.notifier).state = fresh;
+      expect(rig.container.read(wledRepositoryProvider), same(fresh),
+          reason: 'the re-emission happened');
+      await tester.pump();
+      await tester.pump();
+      expect(rig.shown, _ch1Off,
+          reason: 'same controller: the hero keeps what it shows');
+      await _finish(tester, rig);
+    });
+
+    testWidgets('a fresh service at another address resets it',
+        (tester) async {
+      // The control for the test above: the same listener, a different key.
+      final live = _live(channelsOn: const [true, false, true]);
+      final rig =
+          await _start(tester, live: live, initial: _LanController(live));
+      expect(rig.shown, _ch1Off);
+
+      rig.container.read(_repoSwitch.notifier).state =
+          _LanController(live, address: 'http://192.0.2.11');
+      rig.container.read(wledRepositoryProvider);
+      await tester.pump();
+      expect(rig.shown, isNull,
+          reason: 'unknown until the new controller answers');
+      await _finish(tester, rig);
     });
   });
 
@@ -318,11 +362,26 @@ void main() {
       ]);
     });
 
-    test('the notifier never reads it back', () {
+    test('the notifier never reads it back: its one use in code is a write',
+        () {
       final src =
           File('lib/features/wled/wled_providers.dart').readAsStringSync();
-      expect(RegExp(r'(watch|read)\(polledChannelPowerProvider\)').hasMatch(src),
-          isFalse);
+      // Code only; comments may name it. Anything else that names the
+      // provider in this file (a watch, a read, a `.notifier).state` read, a
+      // second writer) fails here.
+      final code = [
+        for (final line in src.split('\n'))
+          if (!line.trimLeft().startsWith('//')) line,
+      ].join('\n');
+      final uses = [
+        for (final m in RegExp(r'polledChannelPowerProvider[^\n]*')
+            .allMatches(code))
+          m[0]!.trim(),
+      ];
+      expect(uses, [
+        'polledChannelPowerProvider.notifier).state = next;',
+        'polledChannelPowerProvider =',
+      ]);
     });
 
     test('the hero only watches it, never writes it', () {
