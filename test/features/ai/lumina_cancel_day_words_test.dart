@@ -63,5 +63,35 @@ void main() {
     test('GUARD: "cancel tomorrow night" still does', () async {
       expect(await brainOutcome('cancel tomorrow night'), kStopDeletePreTier);
     });
+
+    // Review of 6dbce81a: with a day word as the delete object, a lighting
+    // edit that uses "remove" / "clear" / "take off" and names a day became
+    // a delete request.
+    test('review: a lighting edit with a day word is not a cancel '
+        '(red at 6dbce81a)', () {
+      final caught = [
+        for (final p in const [
+          'remove the red tonight',
+          'take off the green tomorrow',
+          'clear the blue today',
+          'remove the twinkle tonight',
+        ])
+          if (isEntryDeleteRequest(p)) p,
+      ];
+      expect(caught, isEmpty);
+    });
+
+    test('GUARD: cancel / delete with a day word anywhere is still a cancel',
+        () {
+      for (final p in const [
+        'cancel the lights tonight',
+        'delete the lights for tomorrow',
+        "cancel tonight's red and green",
+        'please cancel what is on tonight',
+        'take off tonight',
+      ]) {
+        expect(isEntryDeleteRequest(p), isTrue, reason: p);
+      }
+    });
   });
 }
