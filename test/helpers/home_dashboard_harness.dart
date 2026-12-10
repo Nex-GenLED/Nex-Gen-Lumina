@@ -32,6 +32,7 @@ import 'package:nexgen_command/features/wled/wled_models.dart';
 import 'package:nexgen_command/features/wled/wled_providers.dart';
 import 'package:nexgen_command/features/wled/wled_repository.dart';
 import 'package:nexgen_command/features/wled/zone_providers.dart';
+import 'package:nexgen_command/models/roofline_configuration.dart';
 import 'package:nexgen_command/models/usage_analytics_models.dart';
 import 'package:nexgen_command/models/user_model.dart';
 import 'package:nexgen_command/services/connectivity_service.dart';
@@ -133,6 +134,8 @@ List<Override> homeDashboardOverrides({
   // providers (the selection cascades through them); the connectivity status
   // stays a plain value so nothing reaches a network.
   bool realWled = false,
+  // The roofline trace the hero draws (null = none, as before).
+  RooflineConfiguration? rooflineConfig,
 }) =>
     [
       if (!realWled) wledRepositoryProvider.overrideWith((ref) => repo),
@@ -166,7 +169,8 @@ List<Override> homeDashboardOverrides({
       todayTimelineProvider.overrideWithValue(DayTimeline.empty),
       deviceChannelsProvider.overrideWithValue(channels),
       participatingChannelIdsProvider.overrideWithValue(null),
-      currentRooflineConfigProvider.overrideWith((ref) => Stream.value(null)),
+      currentRooflineConfigProvider.overrideWith(
+          (ref) => Stream<RooflineConfiguration?>.value(rooflineConfig)),
       demoModeProvider.overrideWith((ref) => false),
       smartPresetsOnHomeProvider.overrideWithValue(smartPresets),
       userSyncStatusProvider.overrideWithValue(const UserSyncStatus()),
@@ -188,6 +192,7 @@ Future<HomeHarness> pumpHomeDashboard(
   bool smartPresets = false,
   ConnectivityStatus connectivity = ConnectivityStatus.local,
   Size size = const Size(390, 1800),
+  RooflineConfiguration? rooflineConfig,
 }) async {
   final r = repo ?? RecordingWledRepository();
   final c = ProviderContainer(
@@ -203,6 +208,7 @@ Future<HomeHarness> pumpHomeDashboard(
       channels: channels,
       smartPresets: smartPresets,
       connectivity: connectivity,
+      rooflineConfig: rooflineConfig,
     ),
   );
   addTearDown(c.dispose);

@@ -229,7 +229,17 @@ Future<List<int>?> getCachedParticipatingChannelsForGuard() async => null;
 
 final _refProvider = Provider<Ref>((ref) => ref);
 
-ProviderContainer _container(_RecordingController controller) {
+// ── G1 (channel areas plan, Slice 0): the picture data hook ──────────────────
+// Later slices add display-only data (a light type per channel, areas on the
+// house photo). None of it may change a byte that is sent. The second test
+// seeds it into every container this guard builds and must match the
+// baseline exactly as the first test does. EMPTY until a slice adds data;
+// each slice that adds a key fills it.
+List<Override> _pictureDataOverrides() => const <Override>[];
+Future<void> _seedPictureData(ProviderContainer c) async {}
+
+ProviderContainer _container(_RecordingController controller,
+    {bool seeded = false}) {
   final c = ProviderContainer(overrides: [
     wledRepositoryProvider.overrideWith((ref) => controller),
     wledConnectivityStatusProvider.overrideWith(
@@ -239,6 +249,7 @@ ProviderContainer _container(_RecordingController controller) {
     participatingChannelIdsProvider.overrideWithValue(null),
     calendarLeaseActiveTimersProvider
         .overrideWithValue(const LeaseLedgerEmpty()),
+    if (seeded) ..._pictureDataOverrides(),
   ]);
   addTearDown(c.dispose);
   return c;
@@ -336,44 +347,46 @@ List<ScheduleItem> _schedules() => const [
 
 Future<List<Map<String, dynamic>>> _scenario(
   String name,
-  Future<void> Function(ProviderContainer c) run,
-) async {
+  Future<void> Function(ProviderContainer c) run, {
+  bool seeded = false,
+}) async {
   final controller = _RecordingController();
-  final c = _container(controller);
+  final c = _container(controller, seeded: seeded);
   await c.read(wledConnectivityStatusProvider.future);
+  if (seeded) await _seedPictureData(c);
   await run(c);
   return [
     for (final entry in controller.log) {'scenario': name, ...entry},
   ];
 }
 
-Future<Map<String, dynamic>> _record() async {
+Future<Map<String, dynamic>> _record({bool seeded = false}) async {
   final writes = <Map<String, dynamic>>[];
 
   writes.addAll(await _scenario('apply: raw pattern', (c) async {
     await c
         .read(wledStateProvider.notifier)
         .applyToDevice(_chase(), labelHint: 'Chase');
-  }));
+  }, seeded: seeded));
 
   writes.addAll(await _scenario('apply: as-sent multi-segment', (c) async {
     await c
         .read(wledStateProvider.notifier)
         .applyToDevice(_prefiltered(), labelHint: 'Saved look');
-  }));
+  }, seeded: seeded));
 
   writes.addAll(await _scenario('apply: with label, no filter', (c) async {
     await c
         .read(wledStateProvider.notifier)
         .applyPayloadWithLabel(_chase(), labelHint: 'Chase');
-  }));
+  }, seeded: seeded));
 
   writes.addAll(await _scenario('apply: one channel selected', (c) async {
     c.read(selectedChannelIdsProvider.notifier).state = {1};
     await c
         .read(wledStateProvider.notifier)
         .applyToDevice(_chase(), labelHint: 'Chase');
-  }));
+  }, seeded: seeded));
 
   writes.addAll(await _scenario('controls', (c) async {
     final n = c.read(wledStateProvider.notifier);
@@ -384,26 +397,26 @@ Future<Map<String, dynamic>> _record() async {
     await n.setColor(const Color(0xFFFF0000));
     await n.setWarmWhite(100);
     await n.setChannelPower(1, false);
-  }));
+  }, seeded: seeded));
 
   writes.addAll(await _scenario('favourite', (c) async {
     await applyFavoritePayloadWith(c.read, _chase());
-  }));
+  }, seeded: seeded));
 
   writes.addAll(await _scenario('schedule sync', (c) async {
     resetRepairAttempts();
     await const ScheduleSyncService(paceDelay: Duration.zero)
         .syncAll(c.read(_refProvider), _schedules());
-  }));
+  }, seeded: seeded));
 
   return {
-    'target': await _recordTarget(),
+    'target': await _recordTarget(seeded: seeded),
     'writes': writes,
   };
 }
 
 /// Where a one-controller account's commands go on the home network.
-Future<Map<String, dynamic>> _recordTarget() async {
+Future<Map<String, dynamic>> _recordTarget({bool seeded = false}) async {
   final c = ProviderContainer(overrides: [
     authStateProvider.overrideWith((ref) => Stream<User?>.value(null)),
     currentUserProfileProvider
@@ -416,6 +429,7 @@ Future<Map<String, dynamic>> _recordTarget() async {
     wledConnectivityStatusProvider.overrideWith(
       (ref) => Stream<ConnectivityStatus>.value(ConnectivityStatus.local),
     ),
+    if (seeded) ..._pictureDataOverrides(),
   ]);
   addTearDown(c.dispose);
   c.read(selectedDeviceIpProvider.notifier).state = _ip;
@@ -424,6 +438,7 @@ Future<Map<String, dynamic>> _recordTarget() async {
   await c.read(authStateProvider.future);
   // Settled before the first read so the repository is built once.
   await c.read(currentUserProfileProvider.future);
+  if (seeded) await _seedPictureData(c);
 
   final repo = c.read(wledRepositoryProvider);
   return {
@@ -476,6 +491,43 @@ dynamic _goldenWithoutFavoriteBrightness(dynamic golden, Object? scenario) {
   };
 }
 
+/// Everything sent, and where, must match [golden]: the target and every
+/// boundary payload byte for byte; the wire layer once the +110 completion
+/// fields are set aside; the favourite minus its incidental `bri`.
+void _expectMatchesBaseline(
+    Map<String, dynamic> recorded, Map<String, dynamic> golden) {
+  expect(recorded['target'], golden['target'],
+      reason: 'commands must go to the same controller, the same way');
+
+  final writes = recorded['writes'] as List;
+  final goldenWrites = golden['writes'] as List;
+  expect(
+    [for (final w in writes) '${(w as Map)['scenario']} / ${w['call']}'],
+    [for (final w in goldenWrites) '${(w as Map)['scenario']} / ${w['call']}'],
+    reason: 'same writes, same order',
+  );
+
+  for (var i = 0; i < writes.length; i++) {
+    final w = writes[i] as Map;
+    final g = goldenWrites[i] as Map;
+    final where = '#$i ${w['scenario']} / ${w['call']}';
+    final goldBoundary =
+        _goldenWithoutFavoriteBrightness(g['boundary'], w['scenario']);
+    final goldWire = _goldenWithoutFavoriteBrightness(g['wire'], w['scenario']);
+    if (w['scenario'] == 'favourite' && w['boundary'] is Map) {
+      expect((w['boundary'] as Map).containsKey('bri'), isFalse,
+          reason: "item B: a favourite applies at the house's own level");
+    }
+    expect(jsonEncode(w['boundary']), jsonEncode(goldBoundary),
+        reason: 'boundary payload changed at $where');
+    expect(
+      _withoutCompletion(w['wire'], goldWire),
+      equals(goldWire),
+      reason: 'wire payload changed beyond the stated fields at $where',
+    );
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
@@ -500,35 +552,21 @@ void main() {
     expect(file.existsSync(), isTrue, reason: 'golden missing: $_goldenPath');
     final golden = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
 
-    expect(recorded['target'], golden['target'],
-        reason: 'commands must go to the same controller, the same way');
-
-    final writes = recorded['writes'] as List;
-    final goldenWrites = golden['writes'] as List;
-    expect(
-      [for (final w in writes) '${(w as Map)['scenario']} / ${w['call']}'],
-      [for (final w in goldenWrites) '${(w as Map)['scenario']} / ${w['call']}'],
-      reason: 'same writes, same order',
-    );
-
-    for (var i = 0; i < writes.length; i++) {
-      final w = writes[i] as Map;
-      final g = goldenWrites[i] as Map;
-      final where = '#$i ${w['scenario']} / ${w['call']}';
-      final goldBoundary =
-          _goldenWithoutFavoriteBrightness(g['boundary'], w['scenario']);
-      final goldWire = _goldenWithoutFavoriteBrightness(g['wire'], w['scenario']);
-      if (w['scenario'] == 'favourite' && w['boundary'] is Map) {
-        expect((w['boundary'] as Map).containsKey('bri'), isFalse,
-            reason: "item B: a favourite applies at the house's own level");
-      }
-      expect(jsonEncode(w['boundary']), jsonEncode(goldBoundary),
-          reason: 'boundary payload changed at $where');
-      expect(
-        _withoutCompletion(w['wire'], goldWire),
-        equals(goldWire),
-        reason: 'wire payload changed beyond the stated fields at $where',
-      );
-    }
+    _expectMatchesBaseline(recorded, golden);
   });
+
+  test(
+      'G1: with the picture data seeded, every write and its target still '
+      'match the release baseline', () async {
+    final file = File(_goldenPath);
+    expect(file.existsSync(), isTrue, reason: 'golden missing: $_goldenPath');
+    final golden = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+    final plain = _copy(await _record()) as Map<String, dynamic>;
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    WledService.resetDeviceVerificationForTest();
+    final seeded = _copy(await _record(seeded: true)) as Map<String, dynamic>;
+    _expectMatchesBaseline(seeded, golden);
+    expect(jsonEncode(seeded), jsonEncode(plain),
+        reason: 'seeding the picture data changed what is sent');
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }
