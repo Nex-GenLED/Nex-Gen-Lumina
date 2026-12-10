@@ -1,8 +1,26 @@
 # Release notes and tester messages
 
-*Describes build: 2.5.10+133 · Last verified: 2026-11-30 · Internal; the tester text is what testers receive.*
+*Describes build: 2.5.10+136 · Last verified: 2026-12-09 · Internal; the tester text is what testers receive.*
 
-One entry per build that reached TestFlight, newest first. Each entry is copied from the build's row in `docs/BUILD_LEDGER.md` when the row lands. Build 113 was never built or shipped. Build 124 never shipped: its tag failed the automated test gate and produced no build, and build 125 carries the same changes. Builds 117 to 122 are not listed here yet; see `docs/BUILD_LEDGER.md`. Build 127 (TestFlight 362) was built but never distributed to testers; its changes are listed under build 128. Build 129 (TestFlight 364) was built and installed on the owner's phone for the bench but never distributed to testers; its changes are listed under build 130. There is no build 132: its changes are listed under build 133. Every tester message ends with the same line: "Send reports to general@nex-genled.com with the date and time."
+One entry per build that reached TestFlight, newest first (builds 135 and 136: see below). Each entry is copied from the build's row in `docs/BUILD_LEDGER.md` when the row lands. Build 113 was never built or shipped. Build 124 never shipped: its tag failed the automated test gate and produced no build, and build 125 carries the same changes. Builds 117 to 122 are not listed here yet; see `docs/BUILD_LEDGER.md`. Build 127 (TestFlight 362) was built but never distributed to testers; its changes are listed under build 128. Build 129 (TestFlight 364) was built and installed on the owner's phone for the bench but never distributed to testers; its changes are listed under build 130. There is no build 132: its changes are listed under build 133. Build 134 (TestFlight 372) is not listed on its own: it was built with Xcode 27.2, and UIKit kills it at launch on iOS 27; its changes are listed under build 135. Builds 135 and 136 are listed from their tags: their TestFlight numbers, and whether testers received them, are not recorded. Every tester message ends with the same line: "Send reports to general@nex-genled.com with the date and time."
+
+## 2.5.10 build 136 — 2026-12-08
+
+Tagged `build-136` = `c43c5b8` on 2026-12-08 UTC (23:33 on 2026-12-07 CST); the tag matches Codemagic's `build-*` trigger for the iOS Release workflow, with the same pins as build 135 (Flutter 3.47.9, Xcode 26.6, CocoaPods 1.16.2). Its TestFlight number is not recorded. Android: a bundle was built from the tag (versionCode 136) and is not uploaded to Google Play. No candidate note was written for this build; the wording below is taken from the `build-136` tag message and its merge commits.
+
+**What changed:** The app is now called Nex-Gen Beyond on screen: the name under its icon is "Beyond", and the icon and the in-app button have new artwork. Some palette, folder and event names are now generic, and search terms no longer use third-party marks. The Local Schools cards in Game Day have corrected colours, and Christmas has two new colourways: Red, Green & Yellow, and Red, Green & Blue. Installers can add controllers by IP for existing customers, and New Install no longer overwrites an existing customer. Power and brightness now go to every controller in the house. Status messages are shorter and can be dismissed (errors and warnings stay for 4 seconds with a Dismiss button), and the channel on/off controls are larger. When installer mode signs out after 30 minutes with no activity, its notice is now an error message with a Dismiss button.
+
+**Tester text:** none written for this build, and no withdrawal text: there is no candidate note for builds 134 to 136.
+
+## 2.5.10 build 135 — 2026-12-03
+
+Tagged `build-135` = `6d49464` on 2026-12-03 UTC (the evening of 2026-12-02 CST); the tag matches Codemagic's `build-*` trigger for the iOS Release workflow. Its TestFlight number is not recorded. No Android bundle is recorded for it. It pins the iOS build to Xcode 26.6 and CocoaPods 1.16.2, the tools that built build 133, because build 134 (TestFlight 372, tag `build-134` = `7661595`) was built with Xcode 27.2 and UIKit kills it at launch on iOS 27. Build 134 is not listed on its own; this build carries its changes, so they are listed here too. The wording below is taken from the `build-134` and `build-135` tag messages.
+
+**What changed:** No change to the app itself: only the tools that build the iPhone app changed.
+
+**What changed (from build 134, carried in this build):** Ten new Christmas colour palettes, and a Local Schools folder in Game Day with cards for two schools.
+
+**Tester text:** none written for this build, and no withdrawal text: there is no candidate note for builds 134 to 136.
 
 ## 2.5.10 build 133 — 2026-11-28
 
