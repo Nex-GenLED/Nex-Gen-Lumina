@@ -102,6 +102,16 @@ class EventThemeLibrary {
     'holidays',
   };
 
+  /// Event names written as two words ("house warming", "baby shower"). Only
+  /// these may be spelled by two adjacent words: "house" + "warm" spells the
+  /// short keyword "housewarm" and "new" + "home" spells "newhome", but "make
+  /// the house warm white" and "make my new home red" are not housewarmings
+  /// (137 review of patch 4).
+  static const Set<String> _twoWordEventNames = {
+    'housewarming',
+    'babyshower',
+  };
+
   /// Analyzes a user query and returns the best matching EventTheme with context.
   /// Returns null if no theme matches.
   ///
@@ -109,8 +119,8 @@ class EventThemeLibrary {
   /// 1. Normalize query (lowercase, remove punctuation)
   /// 2. Extract keywords (split on whitespace)
   /// 3. Find the first named event, left to right: a keyword, a keyword with
-  ///    an ending ("weddings"), or two words that spell one ("house warming",
-  ///    "new home"); only then a catch-all word ("party", "holiday")
+  ///    an ending ("weddings"), or an event name written as two words
+  ///    ("house warming"); only then a catch-all word ("party", "holiday")
   /// 4. Detect context modifiers (party, elegant, formal, fun, etc.)
   /// 5. Return theme with context modifier
   static EventThemeMatch? matchQuery(String query) {
@@ -141,13 +151,13 @@ class EventThemeLibrary {
 
   /// The theme of the first word, or pair of adjacent words, in [words] that
   /// names a keyword: named events only, or only the catch-all ones when
-  /// [generic] is true. A pair must spell a keyword exactly.
+  /// [generic] is true. A pair must spell one of [_twoWordEventNames]
+  /// exactly.
   static EventTheme? _firstTheme(List<String> words, {required bool generic}) {
     for (var i = 0; i < words.length; i++) {
-      if (i + 1 < words.length) {
+      if (!generic && i + 1 < words.length) {
         final pair = '${words[i]}${words[i + 1]}';
-        if (_themesByKeyword.containsKey(pair) &&
-            _genericKeywords.contains(pair) == generic) {
+        if (_twoWordEventNames.contains(pair)) {
           return _themesByKeyword[pair];
         }
       }

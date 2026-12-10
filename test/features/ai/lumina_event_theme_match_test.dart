@@ -41,14 +41,12 @@ void main() {
         for (final q in const [
           'party lights for our housewarming',
           'house warming party',
-          'new home party',
         ])
           q: _themeOf(q),
       };
       expect(got, {
         'party lights for our housewarming': 'housewarming',
         'house warming party': 'housewarming',
-        'new home party': 'housewarming',
       });
       final m =
           EventThemeLibrary.matchQuery('party lights for our housewarming')!;
@@ -103,6 +101,38 @@ void main() {
         () async {
       expect(await brainOutcome('housewarming party lights'),
           startsWith('reply: Fresh White & Gold - here we go!'));
+    });
+
+    // Review of 6dbce81a: two adjacent words that spell a keyword counted
+    // as that keyword, so "house" + "warm" spelled the short keyword
+    // "housewarm" and "new" + "home" spelled "newhome". Only the event's own
+    // name split in two ("house warming", "baby shower") counts now.
+    test('review: "house warm" and "new home" inside an ordinary request do '
+        'not name a housewarming (red at 6dbce81a)', () {
+      final matched = <String>[
+        for (final q in const [
+          'make the house warm white',
+          'make my house warm white',
+          'keep the house warm',
+          'make my new home red',
+          'light up our new home in blue',
+        ])
+          if (_themeOf(q) != null) '"$q" -> ${_themeOf(q)}',
+      ];
+      expect(matched, isEmpty);
+    });
+
+    test('review: "make the house warm white" no longer gets the housewarming '
+        'look (red at 6dbce81a)', () async {
+      final got = await brainOutcome('make the house warm white');
+      expect(got, isNot(startsWith('reply: Warm Welcome Glow')));
+      expect(got, isNot(contains('Home Sweet Home')));
+    });
+
+    test('GUARD: "new home" on its own is still a housewarming; "new home '
+        'party" is the catch-all party, as at build-136', () {
+      expect(_themeOf('new home'), 'housewarming');
+      expect(_themeOf('new home party'), 'party');
     });
   });
 }
