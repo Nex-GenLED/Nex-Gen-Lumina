@@ -284,24 +284,42 @@ class LocalCommandParser {
   static final RegExp _numberWord = RegExp(r'^\d{1,3}%?$');
 
   /// True when every word of [input] (after any "hey beyond," in front)
-  /// belongs to a brightness command. Pure.
+  /// belongs to a brightness command, with at most one number: in "dim to
+  /// 30% at 10" the second number is a time, not part of the command. Pure.
   static bool _isBrightnessOnly(String input) {
     final words = input
         .replaceFirst(_leadingAddress, '')
         .replaceAll(RegExp(r'[^\w\s%]'), ' ')
         .split(RegExp(r'\s+'))
         .where((w) => w.isNotEmpty);
+    var numbers = 0;
     for (final w in words) {
+      if (_numberWord.hasMatch(w)) {
+        if (++numbers > 1) return false;
+        continue;
+      }
       if (_brightnessWords.contains(w) ||
           _assistantNameWords.contains(w) ||
-          w == '%' ||
-          _numberWord.hasMatch(w)) {
+          w == '%') {
         continue;
       }
       return false;
     }
     return true;
   }
+
+  /// "set" / "put" / "make" in a message.
+  static final RegExp _setPutMake = RegExp(r'\b(?:set|put|make)\b');
+
+  /// A word that names brightness itself, not just a direction.
+  static final RegExp _brightnessNamed = RegExp(
+      r'\b(?:bright\w*|dark\w*|dim\w*|increase|raise|decrease|lower)\b');
+
+  /// True when [input] uses set / put / make with only a bare "up" or "down"
+  /// for a direction: "set it up" is a set-up and "put them down" is not a
+  /// dim. "make it brighter" and "set brightness up" still name brightness.
+  static bool _isSetPutMakeUpDown(String input) =>
+      _setPutMake.hasMatch(input) && !_brightnessNamed.hasMatch(input);
 
   static LuminaCommand? _parseBrightness(String input, String raw) {
     final brightnessOnly = _isBrightnessOnly(input);
@@ -380,7 +398,9 @@ class LocalCommandParser {
     }
 
     // Relative: "brighter", "darker", "dimmer"
+    final setPutMakeUpDown = _isSetPutMakeUpDown(input);
     if (brightnessOnly &&
+        !setPutMakeUpDown &&
         RegExp(r'\b(brighter|bright(?:er)?|increase|raise|up)\b').hasMatch(input) &&
         !RegExp(r'\b(color|red|blue|green|white)\b').hasMatch(input)) {
       return LuminaCommand(
@@ -391,6 +411,7 @@ class LocalCommandParser {
       );
     }
     if (brightnessOnly &&
+        !setPutMakeUpDown &&
         RegExp(r'\b(darker|dimmer|dim(?:mer)?|decrease|lower|down)\b')
             .hasMatch(input) &&
         !RegExp(r'\b(color|red|blue|green|white)\b').hasMatch(input)) {

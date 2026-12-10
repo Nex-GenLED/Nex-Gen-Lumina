@@ -75,6 +75,45 @@ void main() {
           kStopModelTier3);
     });
 
+    // Review of 6dbce81a: "set"/"put"/"make" + a bare "up"/"down" ("set it
+    // up") and a second number ("dim to 30% at 10") still passed the
+    // brightness word list.
+    test('review: "set it up" and a second number are not a brightness '
+        'command (red at build-136 and at 6dbce81a)', () {
+      final captured = <String>[];
+      for (final p in const [
+        'set it up',
+        'set them up please',
+        'put them up',
+        'set it down',
+        'dim to 30% at 10',
+        'dim to 30% by 10',
+      ]) {
+        final c = LocalCommandParser.parse(p);
+        if (c.type == LuminaCommandType.brightness && c.isHighConfidence) {
+          captured.add('"$p" -> ${c.parameters}');
+        }
+      }
+      expect(captured, isEmpty);
+    });
+
+    test('GUARD: brightness commands with set / make / bring still are', () {
+      const cases = <String, Map<String, dynamic>>{
+        'set it to 50%': {'brightness': 128, 'relative': false},
+        'set brightness up': {'relative': true, 'delta': 30},
+        'make it dimmer': {'relative': true, 'delta': -30},
+        'make it a bit brighter': {'relative': true, 'delta': 30},
+        'bring it up': {'relative': true, 'delta': 30},
+        'bring it down a notch': {'relative': true, 'delta': -30},
+      };
+      cases.forEach((p, params) {
+        final c = LocalCommandParser.parse(p);
+        expect(c.type, LuminaCommandType.brightness, reason: p);
+        expect(c.isHighConfidence, isTrue, reason: p);
+        expect(c.parameters, params, reason: p);
+      });
+    });
+
     test('GUARD: team names still are', () {
       for (final p in const ['chiefs colors', 'kc current', 'go royals']) {
         expect(LuminaBrain.mentionsKnownTeam(p), isTrue, reason: p);
