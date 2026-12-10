@@ -13,11 +13,13 @@
 // renders reserves at least the inset its own MediaQuery reports (zero when
 // an ancestor SafeArea has already consumed it).
 //
-// Tabs pumped here: Explore (default, no-match and results states) and
-// System. Home and Schedule are not pumped: their root pages watch ~19
-// providers each backed by Firestore, the WLED poller and the calendar
-// engine, and the repo has no fakes for those yet. Their scroll views were
-// audited by hand for this change (both pad by navBarTotalHeight) and any
+// Tabs pumped here: Explore (default, searching, no-match and results
+// states) and System. Home and Schedule are not pumped: their root pages
+// watch ~19 providers each backed by Firestore, the WLED poller and the
+// calendar engine. Home was audited by hand (it pads by navBarTotalHeight).
+// Schedule pads by navBarPlusFabHeight, because its "+" FAB floats above the
+// dock, and is pinned geometrically against both the dock and the FAB in
+// test/features/schedule/schedule_list_clears_dock_and_fab_test.dart. Any
 // future screen is covered by the shell mechanism pinned in
 // nav_bar_inset_test.dart.
 
@@ -190,6 +192,25 @@ void main() {
 
       await search(tester, 'blue');
       expectScrollViewsClearTheDock(tester, 'explore/results');
+    });
+
+    // 137 (item 2b): the in-progress state's SingleChildScrollView had no
+    // padding at all, so its tail ("Searching design library...") rendered
+    // under the dock.
+    testWidgets('the searching state clears the dock', (tester) async {
+      await _pumpTab(tester, const ExplorePatternsScreen(),
+          overrides: overrides);
+      await tester.enterText(find.byType(TextField).first, 'blue');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      // One frame: _handleSearch has set _isSearching and is awaiting its
+      // 300 ms delay, so the shimmer scroll view is on screen.
+      await tester.pump();
+      expect(find.text('Searching design library...'), findsOneWidget);
+      expectScrollViewsClearTheDock(tester, 'explore/searching');
+      // Let the delay, the search and the 500 ms type-ahead debounce run out
+      // so no timer outlives the test.
+      await tester.pump(const Duration(milliseconds: 400));
+      await _settle(tester);
     });
   });
 

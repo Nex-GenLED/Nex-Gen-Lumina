@@ -369,12 +369,21 @@ class _DesignDetailBody extends ConsumerWidget {
   Future<void> _openEditor(
       BuildContext context, WidgetRef ref, DesignKind kind) async {
     await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => Scaffold(
+      builder: (routeContext) => Scaffold(
         backgroundColor: NexGenPalette.matteBlack,
         appBar: GlassAppBar(title: Text('Edit ${design.name}')),
         body: kind == DesignKind.effect
             ? ColorwayEffectSelectorPage.forDesign(design: design)
-            : ManualDesignEditor(initialDesign: design),
+            // This route is pushed on the BRANCH navigator, under the glass
+            // dock. The paint editor's own scroll view pads 16 only (its
+            // other host, the Design Studio, reserves the dock around it),
+            // so reserve the shell-injected inset here the way the studio
+            // does; otherwise Save / Apply to Lights end under the dock.
+            : Padding(
+                padding: EdgeInsets.only(
+                    bottom: navBarTotalHeight(routeContext)),
+                child: ManualDesignEditor(initialDesign: design),
+              ),
       ),
     ));
     ref.invalidate(designByIdProvider(design.id));

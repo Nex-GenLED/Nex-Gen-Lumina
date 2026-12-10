@@ -38,6 +38,7 @@ import 'package:nexgen_command/features/wled/brightness_tile_apply.dart';
 import 'package:nexgen_command/features/wled/widgets/brightness_tile_controls.dart';
 import 'package:nexgen_command/features/design/manual_editor/design_apply.dart' show SpineWriteResult;
 import 'package:nexgen_command/widgets/effect_speed_slider.dart';
+import 'package:nexgen_command/widgets/card_label_box.dart';
 import 'package:nexgen_command/features/wled/colorway_effect_selector.dart'
     show LibraryDesignSelection;
 import 'package:nexgen_command/features/wled/pattern_theme_selection.dart';
@@ -123,6 +124,10 @@ class LibraryNodeGrid extends StatelessWidget {
         children.length / 2;
 
     if (mostlyPalettes) {
+      // One layout for every row (build 137, item 2): every name starts at
+      // the same x and sits at the same height, and every row is the same
+      // height, whatever its swatches, its name or the text size.
+      final rowLayout = LibraryRowLayout.of(context, children);
       return ListView.builder(
         padding: EdgeInsets.only(left: 16, top: 16, right: 16, bottom: navBarTotalHeight(context)),
         itemCount: children.length,
@@ -131,8 +136,8 @@ class LibraryNodeGrid extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: SizedBox(
-              height: 44,
-              child: LibraryNodeCard(node: node, index: index, parentAccent: parentAccent, parentGradient: parentGradient, teamSlug: teamSlug, onDesignSelected: onDesignSelected, saveDestinationLabel: saveDestinationLabel, actions: actionsBuilder?.call(node)),
+              height: rowLayout.rowHeight,
+              child: LibraryNodeCard(node: node, index: index, parentAccent: parentAccent, parentGradient: parentGradient, teamSlug: teamSlug, onDesignSelected: onDesignSelected, saveDestinationLabel: saveDestinationLabel, actions: actionsBuilder?.call(node), rowLayout: rowLayout),
             ),
           );
         },
@@ -177,6 +182,67 @@ class LibraryNodeGrid extends StatelessWidget {
 const double kLibraryFolderCardChromeHeight = 74;
 const double kLibraryFolderCardTextHeight = 34;
 
+/// A LibraryNodeGrid list row is never shorter than this (the 44 pt row every
+/// catalogue list has had); it grows only when the text size needs it.
+const double kLibraryRowMinHeight = 44;
+
+/// Vertical room a list row takes besides its text: 6 + 6 padding and the
+/// 0.5 + 0.5 border (a Container pads its child by its border's width).
+const double kLibraryRowVerticalChrome = 13;
+
+/// What every row of one LibraryNodeGrid list shares, so the names line up
+/// from card to card whatever their swatches, their length or the text size
+/// (build 137, item 2). Before, each name started wherever its own swatches
+/// ended (two dots vs three moved it 11 pt) and a saved design's effect line
+/// moved its name up.
+@immutable
+class LibraryRowLayout {
+  const LibraryRowLayout({
+    required this.leadingExtent,
+    required this.subtitleHeight,
+    required this.rowHeight,
+  });
+
+  /// Room in front of every name, gap included: the widest row's.
+  final double leadingExtent;
+
+  /// Room every row keeps under its name for a saved design's effect line:
+  /// one line of [LibraryNodeCard.rowSubtitleStyle] when any row of the list
+  /// shows one, so every name sits at the same height; 0 when none does.
+  final double subtitleHeight;
+
+  /// Every row's height: [kLibraryRowMinHeight], or more when the text needs
+  /// it.
+  final double rowHeight;
+
+  bool get reserveSubtitle => subtitleHeight > 0;
+
+  static LibraryRowLayout of(BuildContext context, List<LibraryNode> nodes) {
+    var leading = 0.0;
+    var subtitle = false;
+    for (final node in nodes) {
+      final extent = LibraryNodeCard.rowLeadingExtent(node);
+      if (extent > leading) leading = extent;
+      if (LibraryNodeCard.showsEffectLine(node)) subtitle = true;
+    }
+    // Measured as the card draws its text: under the card's own Material,
+    // which makes bodyMedium the default style.
+    final base = Theme.of(context).textTheme.bodyMedium;
+    final nameHeight =
+        cardLabelLinesHeight(context, LibraryNodeCard.rowNameStyle, base: base);
+    final subtitleHeight = subtitle
+        ? cardLabelLinesHeight(context, LibraryNodeCard.rowSubtitleStyle,
+            base: base)
+        : 0.0;
+    final needed = kLibraryRowVerticalChrome + nameHeight + subtitleHeight;
+    return LibraryRowLayout(
+      leadingExtent: leading,
+      subtitleHeight: subtitleHeight,
+      rowHeight: needed > kLibraryRowMinHeight ? needed : kLibraryRowMinHeight,
+    );
+  }
+}
+
 /// Individual node card for navigation
 class LibraryNodeCard extends StatelessWidget {
   final LibraryNode node;
@@ -199,7 +265,11 @@ class LibraryNodeCard extends StatelessWidget {
   /// which is every catalog node. See [LibraryNodeAction].
   final List<LibraryNodeAction>? actions;
 
-  const LibraryNodeCard({super.key, required this.node, this.index, this.parentAccent, this.parentGradient, this.teamSlug, this.onDesignSelected, this.saveDestinationLabel, this.actions});
+  /// The list's shared row layout (from LibraryNodeGrid). Null for a card on
+  /// its own, which is drawn exactly as before. Folder hero cards ignore it.
+  final LibraryRowLayout? rowLayout;
+
+  const LibraryNodeCard({super.key, required this.node, this.index, this.parentAccent, this.parentGradient, this.teamSlug, this.onDesignSelected, this.saveDestinationLabel, this.actions, this.rowLayout});
 
   bool get _hasActions => actions != null && actions!.isNotEmpty;
 
@@ -239,6 +309,102 @@ class LibraryNodeCard extends StatelessWidget {
             ),
         ];
       },
+    );
+  }
+
+  /// A palette row's name and effect-line styles: the card draws with them
+  /// and LibraryRowLayout measures them.
+  static const TextStyle rowNameStyle = TextStyle(
+    color: Colors.white,
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+  );
+  static final TextStyle rowSubtitleStyle = TextStyle(
+    color: Colors.white.withValues(alpha: 0.6),
+    fontSize: 10,
+  );
+
+  // What a list row draws in front of its name (see rowLeadingExtent).
+  static const double _kDot = 8;
+  static const double _kDotGap = 3;
+  static const double _kNameGap = 10;
+  static const double _kEightDots = 8 * _kDot + 7 * _kDotGap;
+  static const double _kSavedPreviewWidth = 56;
+  static const double _kRowIcon = 14;
+  static const double _kCompactIconGap = 6;
+
+  /// A saved design's effect as it will play, or null for any other node.
+  /// Shown as what will play: a stored Strobe Mega plays Strobe
+  /// (pattern_flash_safety.dart).
+  static int? _savedEffectIdOf(LibraryNode node) {
+    final stored = node.metadata?['isSavedDesign'] == true
+        ? (node.metadata?['effectId'] as int?)
+        : null;
+    return stored == null ? null : offeredEffectId(stored);
+  }
+
+  /// Whether [node]'s list row shows an effect line under its name (a saved
+  /// effect design in My Designs).
+  static bool showsEffectLine(LibraryNode node) =>
+      node.isPalette && _savedEffectIdOf(node) != null;
+
+  /// A folder inside an architectural Kelvin folder: drawn as a compact row.
+  static bool _isCompactFolder(LibraryNode node) =>
+      !node.isPalette && (node.parentId?.startsWith('arch_k') ?? false);
+
+  /// Width a list row draws in front of [node]'s name, gap included: exactly
+  /// what _buildPaletteCard / _buildCompactFolderCard lay out. 0 for a folder
+  /// hero card, which is not a row.
+  static double rowLeadingExtent(LibraryNode node) {
+    if (node.isPalette) {
+      if (_savedEffectIdOf(node) != null) {
+        return _kSavedPreviewWidth + _kNameGap;
+      }
+      final grouping = node.metadata?['grouping'] as int?;
+      final spacing = node.metadata?['spacing'] as int?;
+      if (grouping != null && spacing != null) return _kEightDots + _kNameGap;
+      final count = node.themeColors?.length ?? 0;
+      if (count == 0) return _kRowIcon + _kNameGap;
+      final dots = count > 4 ? 4 : count;
+      final gaps = dots < 4 ? dots : 3;
+      return dots * _kDot + gaps * _kDotGap + _kNameGap;
+    }
+    if (_isCompactFolder(node)) {
+      return _kEightDots + _kNameGap + _kRowIcon + _kCompactIconGap;
+    }
+    return 0;
+  }
+
+  /// [leading] on its own (no layout: drawn as before), or in the list's
+  /// shared slot, so every name starts at the same x.
+  List<Widget> _inLeadingSlot(List<Widget> leading) {
+    final layout = rowLayout;
+    if (layout == null) return leading;
+    return [
+      SizedBox(width: layout.leadingExtent, child: Row(children: leading)),
+    ];
+  }
+
+  /// The name, and under it the effect line when there is one. When the list
+  /// keeps an effect line's room, a row without one keeps it empty, so its
+  /// name sits where every other row's does.
+  Widget _rowLabel(Widget name, Widget? effectLine) {
+    final layout = rowLayout;
+    if (layout == null || !layout.reserveSubtitle) {
+      if (effectLine == null) return name;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [name, effectLine],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        name,
+        SizedBox(height: layout.subtitleHeight, child: effectLine),
+      ],
     );
   }
 
@@ -601,7 +767,7 @@ class LibraryNodeCard extends StatelessWidget {
       // Only animate the first 8 visible palette cards
       final shouldAnimate = index == null || index! < 8;
       return _buildPaletteCard(context, animate: shouldAnimate);
-    } else if (node.parentId != null && node.parentId!.startsWith('arch_k')) {
+    } else if (_isCompactFolder(node)) {
       // Compact folder card inside architectural temperature folders
       return _buildCompactFolderCard(context);
     } else {
@@ -667,40 +833,45 @@ class LibraryNodeCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             child: Row(
               children: [
-                // 8-dot gradient preview: full → dim → full
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: List.generate(8, (i) {
-                    // Smooth fade: 1.0, 0.9, 0.7, 0.45, 0.3, 0.45, 0.7, 0.9
-                    const levels = [1.0, 0.9, 0.7, 0.45, 0.3, 0.45, 0.7, 0.9];
-                    final level = levels[i];
-                    final r = ((baseColor.r * 255).round() * level).round().clamp(0, 255);
-                    final g = ((baseColor.g * 255).round() * level).round().clamp(0, 255);
-                    final b = ((baseColor.b * 255).round() * level).round().clamp(0, 255);
-                    return Container(
-                      width: 8,
-                      height: 8,
-                      margin: EdgeInsets.only(right: i < 7 ? 3 : 0),
-                      decoration: BoxDecoration(
-                        color: Color.fromARGB(255, r, g, b),
-                        shape: BoxShape.circle,
-                      ),
-                    );
-                  }),
-                ),
-                const SizedBox(width: 10),
-                Icon(icon, size: 14, color: accentColor),
-                const SizedBox(width: 6),
+                ..._inLeadingSlot([
+                  // 8-dot gradient preview: full → dim → full
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: List.generate(8, (i) {
+                      // Smooth fade: 1.0, 0.9, 0.7, 0.45, 0.3, 0.45, 0.7, 0.9
+                      const levels = [1.0, 0.9, 0.7, 0.45, 0.3, 0.45, 0.7, 0.9];
+                      final level = levels[i];
+                      final r = ((baseColor.r * 255).round() * level).round().clamp(0, 255);
+                      final g = ((baseColor.g * 255).round() * level).round().clamp(0, 255);
+                      final b = ((baseColor.b * 255).round() * level).round().clamp(0, 255);
+                      return Container(
+                        width: 8,
+                        height: 8,
+                        margin: EdgeInsets.only(right: i < 7 ? 3 : 0),
+                        decoration: BoxDecoration(
+                          color: Color.fromARGB(255, r, g, b),
+                          shape: BoxShape.circle,
+                        ),
+                      );
+                    }),
+                  ),
+                  const SizedBox(width: 10),
+                  Icon(icon, size: 14, color: accentColor),
+                  const SizedBox(width: 6),
+                ]),
                 Expanded(
-                  child: Text(
-                    node.name,
-                    style: TextStyle(
-                      color: accentColor,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                  child: _rowLabel(
+                    Text(
+                      node.name,
+                      style: TextStyle(
+                        color: accentColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    null,
                   ),
                 ),
                 Icon(Icons.arrow_forward_ios, color: accentColor.withValues(alpha: 0.5), size: 10),
@@ -879,12 +1050,87 @@ class LibraryNodeCard extends StatelessWidget {
     // speed — instead of a bare row of dots.
     // Shown as what will play: a stored Strobe Mega plays Strobe
     // (pattern_flash_safety.dart).
-    final storedEffectId = node.metadata?['isSavedDesign'] == true
-        ? (node.metadata?['effectId'] as int?)
-        : null;
-    final savedEffectId =
-        storedEffectId == null ? null : offeredEffectId(storedEffectId);
+    final savedEffectId = _savedEffectIdOf(node);
     final savedSpeed = node.metadata?['speed'] as int?;
+
+    // What the row draws in front of the name. Its width is
+    // rowLeadingExtent(node); in a list it sits in the list's shared slot.
+    final leading = <Widget>[
+      if (savedEffectId != null) ...[
+        SizedBox(
+          key: ValueKey('saved-design-preview-${node.id}'),
+          width: 56,
+          height: 18,
+          child: EffectPreviewWidget(
+            effectId: savedEffectId,
+            colors: hasColors ? colors : const [Colors.white],
+            borderRadius: 4,
+          ),
+        ),
+        const SizedBox(width: 10),
+      ] else
+      // LED dot preview — 8 dots showing the on/off pattern
+      if (hasSpacing) ...[
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(8, (i) {
+            final cycle = grouping + spacing;
+            final lit = cycle == 0 || spacing == 0 || (i % cycle) < grouping;
+            return Container(
+              width: 8,
+              height: 8,
+              margin: EdgeInsets.only(right: i < 7 ? 3 : 0),
+              decoration: BoxDecoration(
+                color: lit
+                    ? primaryColor
+                    : primaryColor.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+            );
+          }),
+        ),
+        const SizedBox(width: 10),
+      ] else if (hasColors) ...[
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < (colors.length <= 4 ? colors.length : 4); i++)
+              Container(
+                width: 8,
+                height: 8,
+                margin: EdgeInsets.only(right: i < 3 ? 3 : 0),
+                decoration: BoxDecoration(
+                  color: colors[i],
+                  shape: BoxShape.circle,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(width: 10),
+      ] else ...[
+        const Icon(Icons.palette_outlined, color: Colors.white24, size: 14),
+        const SizedBox(width: 10),
+      ],
+    ];
+
+    // Palette name, and a saved effect design's effect under it.
+    final name = Text(
+      node.name,
+      style: rowNameStyle,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    final effectLine = savedEffectId == null
+        ? null
+        : Text(
+            savedSpeed == null
+                ? WledEffectsCatalog.getName(savedEffectId)
+                : '${WledEffectsCatalog.getName(savedEffectId)}'
+                    ' · speed $savedSpeed',
+            style: rowSubtitleStyle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          );
 
     return Material(
       color: Colors.transparent,
@@ -942,103 +1188,8 @@ class LibraryNodeCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             child: Row(
               children: [
-                if (savedEffectId != null) ...[
-                  SizedBox(
-                    key: ValueKey('saved-design-preview-${node.id}'),
-                    width: 56,
-                    height: 18,
-                    child: EffectPreviewWidget(
-                      effectId: savedEffectId,
-                      colors: hasColors ? colors : const [Colors.white],
-                      borderRadius: 4,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                ] else
-                // LED dot preview — 8 dots showing the on/off pattern
-                if (hasSpacing) ...[
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: List.generate(8, (i) {
-                      final cycle = grouping + spacing;
-                      final lit = cycle == 0 || spacing == 0 || (i % cycle) < grouping;
-                      return Container(
-                        width: 8,
-                        height: 8,
-                        margin: EdgeInsets.only(right: i < 7 ? 3 : 0),
-                        decoration: BoxDecoration(
-                          color: lit
-                              ? primaryColor
-                              : primaryColor.withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                        ),
-                      );
-                    }),
-                  ),
-                  const SizedBox(width: 10),
-                ] else if (hasColors) ...[
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var i = 0; i < (colors.length <= 4 ? colors.length : 4); i++)
-                        Container(
-                          width: 8,
-                          height: 8,
-                          margin: EdgeInsets.only(right: i < 3 ? 3 : 0),
-                          decoration: BoxDecoration(
-                            color: colors[i],
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(width: 10),
-                ] else ...[
-                  const Icon(Icons.palette_outlined, color: Colors.white24, size: 14),
-                  const SizedBox(width: 10),
-                ],
-                // Palette name
-                Expanded(
-                  child: savedEffectId == null
-                      ? Text(
-                          node.name,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              node.name,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              savedSpeed == null
-                                  ? WledEffectsCatalog.getName(savedEffectId)
-                                  : '${WledEffectsCatalog.getName(savedEffectId)}'
-                                      ' · speed $savedSpeed',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.6),
-                                fontSize: 10,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                ),
+                ..._inLeadingSlot(leading),
+                Expanded(child: _rowLabel(name, effectLine)),
                 _trailing(primaryColor),
               ],
             ),

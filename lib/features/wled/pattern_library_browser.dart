@@ -13,6 +13,7 @@ import 'package:nexgen_command/features/schedule/schedule_off_warning.dart';
 import 'package:nexgen_command/features/neighborhood/widgets/sync_warning_dialog.dart';
 import 'package:nexgen_command/features/wled/pattern_explore_screen.dart' show executeCustomEffectIfNeeded;
 import 'package:nexgen_command/utils/effect_display_meta.dart';
+import 'package:nexgen_command/widgets/card_label_box.dart';
 
 /// A Recent Patterns card at the default text size. Owner request from live
 /// use, 2026-10-05: the width is unchanged and the height is cut by a third,
@@ -214,6 +215,11 @@ class _RecentPatternCard extends StatelessWidget {
       color: Colors.white.withValues(alpha: 0.85),
       shadows: shadows,
     );
+    final nameStyle = textTheme.bodySmall?.copyWith(
+      color: Colors.white,
+      fontWeight: FontWeight.w600,
+      shadows: shadows,
+    );
     final showIcon =
         !large && _effectFitsBesideIcon(context, effect.name, effectStyle);
     final radius = BorderRadius.circular(12);
@@ -277,17 +283,25 @@ class _RecentPatternCard extends StatelessWidget {
                   ),
                 ),
               const Spacer(),
-              Text(
-                pattern.name,
-                key: const ValueKey('recent-card-name'),
-                style: textTheme.bodySmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  shadows: shadows,
+              // Larger Text: the name and the effect each keep two lines'
+              // room, so a one-line name starts on the same line as a
+              // two-line name on the next card (build 137, item 2). At the
+              // default size both are one line, as before.
+              if (large)
+                CardLabelBox(
+                  pattern.name,
+                  textKey: const ValueKey('recent-card-name'),
+                  style: nameStyle,
+                  lines: 2,
+                )
+              else
+                Text(
+                  pattern.name,
+                  key: const ValueKey('recent-card-name'),
+                  style: nameStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: large ? 2 : 1,
-                overflow: TextOverflow.ellipsis,
-              ),
               Row(
                 children: [
                   if (showIcon) ...[
@@ -300,13 +314,20 @@ class _RecentPatternCard extends StatelessWidget {
                     const SizedBox(width: 4),
                   ],
                   Flexible(
-                    child: Text(
-                      effect.name,
-                      key: const ValueKey('recent-card-effect'),
-                      style: effectStyle,
-                      maxLines: large ? 2 : 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    child: large
+                        ? CardLabelBox(
+                            effect.name,
+                            textKey: const ValueKey('recent-card-effect'),
+                            style: effectStyle,
+                            lines: 2,
+                          )
+                        : Text(
+                            effect.name,
+                            key: const ValueKey('recent-card-effect'),
+                            style: effectStyle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                   ),
                 ],
               ),
