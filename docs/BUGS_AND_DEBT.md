@@ -2718,8 +2718,8 @@ commit — merging `main` into this tree will collide with the untracked copies.
     the workflow gives exactly those values, and its message says not to move to Xcode 27 until the
     Runner adopts UIScene.
   - **Fix shape (not built):** migrate the Runner to the UIScene lifecycle as its own change (the
-    pin commit calls it "separate, later work"); move the Xcode pin and the test's constants only
-    after a build made with the new Xcode is seen to open on iOS 27.
+    pin commit `4c653e7` calls it "separate, later work"); the pin test (`3708cf2`) says not to
+    move to Xcode 27 until the Runner adopts UIScene.
   - Files: `ios/Runner/Info.plist`, `ios/Runner/AppDelegate.swift`, `codemagic.yaml`,
     `test/config/codemagic_ios_release_toolchain_test.dart`. Related: BUILD_LEDGER +135.
 
@@ -2734,9 +2734,8 @@ commit — merging `main` into this tree will collide with the untracked copies.
     worktree (BUILD_LEDGER convention 3); there is no matching way to take them out. The +133 and
     +134 sessions deleted their copies by literal path after the build. The +136 session had no
     sanctioned command for it and left all three, git-ignored, in its worktree for the owner to decide.
-  - **Fix shape (not built):** a `remove` subcommand that deletes only those three git-ignored
-    paths, refuses to run in the main checkout, and confirms they are gone; the ANDROID row records
-    its use.
+  - **Fix shape:** none recorded. The ANDROID +136 report notes only that the script has no
+    remove subcommand.
   - Files: `scripts/signing_inputs.sh`, `docs/BUILD_LEDGER.md` (convention 3). Related:
     BUILD_LEDGER ANDROID +136.
 
