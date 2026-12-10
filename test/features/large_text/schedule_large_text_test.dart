@@ -36,6 +36,29 @@ List<ScheduleItem> _schedules() => const [
         repeatDays: _days,
         actionLabel: 'Pattern: Warm White Glow',
         enabled: true,
+        // 137 — a three-colour two-segment design so the hero, week cell,
+        // list card and timeline-row swatches render real strips.
+        wledPayload: {
+          'on': true,
+          'bri': 200,
+          'seg': [
+            {
+              'id': 0,
+              'fx': 0,
+              'col': [
+                [255, 140, 40, 0],
+                [0, 0, 0, 255],
+              ],
+            },
+            {
+              'id': 1,
+              'fx': 0,
+              'col': [
+                [255, 0, 0, 0],
+              ],
+            },
+          ],
+        },
       ),
       ScheduleItem(
         id: 's2',
@@ -55,6 +78,29 @@ class _SeededCalendar extends CalendarScheduleNotifier {
     String key(int plusDays) =>
         calendarDateKey(DateTime(now.year, now.month, now.day + plusDays));
     state = CalendarEntrySet.fromEntries([
+      // 137 — today always holds at least two rows, so the hero's timeline
+      // list (with its design swatches) is measured in every matrix cell.
+      CalendarEntry(
+        entryId: 'user_137',
+        dateKey: key(0),
+        patternName: 'Team Night',
+        onTime: '18:00',
+        offTime: '23:00',
+        type: CalendarEntryType.user,
+        wledPayload: const {
+          'seg': [
+            {
+              'fx': 37,
+              'sx': 128,
+              'ix': 128,
+              'col': [
+                [227, 24, 55, 0],
+                [255, 184, 28, 0],
+              ],
+            },
+          ],
+        },
+      ),
       CalendarEntry(
         dateKey: key(1),
         patternName: 'Lights Off',

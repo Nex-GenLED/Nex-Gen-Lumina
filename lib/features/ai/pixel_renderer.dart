@@ -96,6 +96,10 @@ abstract class PixelRendererState<T extends PixelRenderer> extends State<T>
       speed: widget.speed,
       brightness: widget.brightness,
     );
+    // A static strip (animate: false) never ticks, so without this its
+    // pixels stayed at the controller's allocated black. Compute the t=0
+    // frame now; an animated strip also starts from a real frame.
+    _effectController.update(0);
 
     _animController = AnimationController(
       vsync: this,
@@ -115,7 +119,8 @@ abstract class PixelRendererState<T extends PixelRenderer> extends State<T>
     if (!_colorsMatch(oldWidget.colors, widget.colors)) {
       _prevColors = List.of(_currentColors);
       _currentColors = List.of(widget.colors);
-      _crossFade = 0.0;
+      // A static strip has no ticker to run the cross-fade: arrive at once.
+      _crossFade = widget.animate ? 0.0 : 1.0;
     }
 
     // Config changes
@@ -128,6 +133,8 @@ abstract class PixelRendererState<T extends PixelRenderer> extends State<T>
       pixelCount: widget.pixelCount,
     );
     if (effectChanged) _effectController.reset();
+    // A static strip shows the new config now, not on a tick that never comes.
+    if (!widget.animate) _effectController.update(0);
 
     // Start / stop
     if (widget.animate && !_animController.isAnimating) {

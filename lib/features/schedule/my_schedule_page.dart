@@ -8,7 +8,6 @@
 //   • Pending changes preview with Apply / Discard before committing
 
 import 'package:nexgen_command/branding.dart';
-import 'package:nexgen_command/features/wled/wled_effects_catalog.dart';
 import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
@@ -30,6 +29,8 @@ import 'package:nexgen_command/features/schedule/timer_table.dart'
 import 'package:nexgen_command/features/schedule/sunrise_off_service.dart'
     show sunriseOffEnabledProvider;
 import 'package:nexgen_command/features/schedule/widgets/timeline_row.dart';
+import 'package:nexgen_command/features/schedule/schedule_design_preview.dart';
+import 'package:nexgen_command/features/schedule/widgets/schedule_design_swatch.dart';
 import 'package:nexgen_command/features/schedule/calendar_providers.dart';
 import 'package:nexgen_command/features/schedule/dated_overwrite_dialog.dart';
 import 'package:nexgen_command/features/schedule/eviction_picker_dialog.dart';
@@ -1212,26 +1213,12 @@ class _PendingEntryTile extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          // Color swatch
-          Container(
+          // 137 — the proposed night's design, every colour (was: the
+          // entry's one colour). Tap shows the read-only detail.
+          ScheduleDesignSwatch(
+            preview: scheduleDesignPreviewForEntry(entry, timeFormat: timeFormat),
             width: 36,
             height: 36,
-            decoration: BoxDecoration(
-              color: entry.color ?? NexGenPalette.gunmetal90,
-              borderRadius: BorderRadius.circular(8),
-              boxShadow: entry.color != null
-                  ? [
-                      BoxShadow(
-                        color: entry.color!.withValues(alpha: 0.4),
-                        blurRadius: 8,
-                      )
-                    ]
-                  : null,
-            ),
-            child: entry.color == null
-                ? Icon(Icons.power_off_outlined,
-                    color: NexGenPalette.textMedium, size: 16)
-                : null,
           ),
           const SizedBox(width: 10),
           // Details
@@ -1356,12 +1343,17 @@ class _DayHeroCard extends ConsumerWidget {
     final typeColor =
         lead == null ? NexGenPalette.textMedium : timelineAccent(lead);
 
-    // Extract WLED effect info for the pixel strip, from the LEAD row.
-    final wledPayload = leadDated != null ? null : leadRecurring?.wledPayload;
-    final stripColors = _extractStripColors(color, wledPayload);
-    final effectId = _extractEffectId(wledPayload);
+    // 137 — the LEAD row through the shared resolver: every colour of every
+    // segment, a dated row's own payload included. Was: seg[0].col of a
+    // recurring lead only, falling back to the LAST dated entry's colour.
+    final leadPreview = lead == null
+        ? null
+        : scheduleDesignPreviewForTimelineEntry(lead, timeFormat: timeFormat);
+    final stripColors = leadPreview?.colors ?? const <Color>[];
+    final effectId = leadPreview?.effectId;
     final effectType = effectId != null ? effectTypeFromWledId(effectId) : EffectType.solid;
-    final speed = _extractNormalized(wledPayload, 'sx');
+    final leadSpeed = leadPreview?.speed;
+    final speed = leadSpeed == null ? 0.5 : leadSpeed / 255.0;
     final bri = brightness != null ? brightness / 100.0 : 1.0;
 
     final sourceLabel = leadDated == null
@@ -1376,9 +1368,7 @@ class _DayHeroCard extends ConsumerWidget {
             CalendarEntryType.auto => 'Autopilot',
           };
 
-    final effectLabel = effectId != null
-        ? _wledEffectName(effectId)
-        : patternName ?? 'Solid';
+    final effectLabel = leadPreview?.effectName ?? patternName ?? 'Solid';
 
 
     return GestureDetector(
@@ -1549,33 +1539,27 @@ class _DayHeroCard extends ConsumerWidget {
                       ),
                       child: Row(
                         children: [
-                          // Color swatch
-                          Container(
-                            width: 52,
-                            height: 52,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
-                              color: color ?? NexGenPalette.gunmetal90,
-                              gradient: color != null
-                                  ? RadialGradient(colors: [
-                                      color.withValues(alpha: 0.9),
-                                      color.withValues(alpha: 0.4),
-                                    ])
-                                  : null,
-                              border: Border.all(color: NexGenPalette.line),
-                              boxShadow: color != null
-                                  ? [
-                                      BoxShadow(
-                                          color: color.withValues(alpha: 0.5),
-                                          blurRadius: 12)
-                                    ]
-                                  : null,
-                            ),
-                            child: color == null
-                                ? Icon(Icons.power_off_outlined,
-                                    color: NexGenPalette.textMedium, size: 22)
-                                : null,
-                          ),
+                          // 137 — the lead row's design, every colour, as a
+                          // mini strip; tap opens a read-only sheet. Was: the
+                          // last dated entry's single colour, and the
+                          // power-off icon on every recurring-only day.
+                          leadPreview != null
+                              ? ScheduleDesignSwatch(
+                                  preview: leadPreview,
+                                  width: 52,
+                                  height: 52,
+                                )
+                              : Container(
+                                  width: 52,
+                                  height: 52,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(10),
+                                    color: NexGenPalette.gunmetal90,
+                                    border: Border.all(color: NexGenPalette.line),
+                                  ),
+                                  child: Icon(Icons.power_off_outlined,
+                                      color: NexGenPalette.textMedium, size: 22),
+                                ),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(
@@ -1687,6 +1671,8 @@ class _DayHeroCard extends ConsumerWidget {
                         return DayTimelineList(
                           timeline: day,
                           timeFormat: timeFormat,
+                          // 137 — each row's design swatch (read-only tap).
+                          showDesignSwatch: true,
                           scopeLabelFor: lab.scopeFor,
                           controllerLabelFor: lab.controllerFor,
                           runnerTagFor: (e) =>
@@ -1770,62 +1756,6 @@ class _StatChip extends StatelessWidget {
     );
   }
 }
-
-// ─── Shared helpers for PixelStripPreview in schedule cards ──────────────────
-
-/// Extract preview colors from a CalendarEntry color and/or WLED payload.
-List<Color> _extractStripColors(Color? entryColor, Map<String, dynamic>? wledPayload) {
-  // Try extracting from WLED payload first (multi-color)
-  if (wledPayload != null) {
-    final seg = wledPayload['seg'];
-    if (seg is List && seg.isNotEmpty) {
-      final col = seg[0] is Map ? (seg[0] as Map)['col'] : null;
-      if (col is List) {
-        final colors = col
-            .whereType<List>()
-            .where((c) => c.length >= 3)
-            .map((c) => Color.fromARGB(
-                  255,
-                  (c[0] as num).toInt().clamp(0, 255),
-                  (c[1] as num).toInt().clamp(0, 255),
-                  (c[2] as num).toInt().clamp(0, 255),
-                ))
-            .toList();
-        if (colors.isNotEmpty) return colors;
-      }
-    }
-  }
-  // Fall back to single entry color
-  if (entryColor != null) return [entryColor];
-  return const [];
-}
-
-/// Extract effect ID from WLED payload.
-int? _extractEffectId(Map<String, dynamic>? payload) {
-  if (payload == null) return null;
-  final seg = payload['seg'];
-  if (seg is List && seg.isNotEmpty && seg[0] is Map) {
-    final fx = (seg[0] as Map)['fx'];
-    if (fx is num) return fx.toInt();
-  }
-  return null;
-}
-
-/// Extract and normalize a 0-255 WLED field to 0.0-1.0.
-double _extractNormalized(Map<String, dynamic>? payload, String key) {
-  if (payload == null) return 0.5;
-  final seg = payload['seg'];
-  if (seg is List && seg.isNotEmpty && seg[0] is Map) {
-    final val = (seg[0] as Map)[key];
-    if (val is num) return (val / 255.0).clamp(0.0, 1.0);
-  }
-  return 0.5;
-}
-
-/// Map a WLED effect ID to its human-readable name: the controller's own
-/// (#167 — the local table named a different effect for 37, 38, 39, 41, 43,
-/// 46, 52, 95 and 10).
-String _wledEffectName(int id) => WledEffectsCatalog.getName(id);
 
 /// Bottom sheet showing full schedule detail for a card.
 /// Phase B2 — the DAY sheet: every schedule on a date, each one openable.
@@ -1920,6 +1850,10 @@ void showDayDetailSheet(
                         TimelineRowTile(
                           entry: e,
                           timeFormat: timeFormat,
+                          // 137 — the row's design swatch: its own tap opens
+                          // the read-only design sheet; the rest of the row
+                          // still opens the detail below.
+                          showDesignSwatch: true,
                           scopeLabel: ref
                               .watch(timelineScopeLabellerProvider)
                               .scopeFor(e),
@@ -1960,19 +1894,21 @@ void showTimelineEntryDetail(
   final dated = entry.dated;
   final recurring = entry.recurring;
 
-  final payload = dated != null ? null : recurring?.wledPayload;
-  final colors = _extractStripColors(dated?.color, payload);
-  final effectId = _extractEffectId(payload);
+  // 137 — the shared resolver: every colour, a dated row's own payload.
+  final preview =
+      scheduleDesignPreviewForTimelineEntry(entry, timeFormat: timeFormat);
+  final effectId = preview.effectId;
+  final sx = preview.speed;
 
   showScheduleDetailSheetForEntry(
     context,
-    colors: colors,
+    colors: preview.colors,
     effectType:
         effectId != null ? effectTypeFromWledId(effectId) : EffectType.solid,
-    speed: _extractNormalized(payload, 'sx'),
+    speed: sx == null ? 0.5 : sx / 255.0,
     brightness: dated != null ? dated.brightness / 100.0 : 1.0,
     patternName: entry.label,
-    effectName: effectId != null ? _wledEffectName(effectId) : entry.label,
+    effectName: preview.effectName ?? entry.label,
     onTime: entry.startsAt != null
         ? formatTimelineTime(entry.startsAt, timeFormat: timeFormat)
         : (recurring?.timeLabel ?? dated?.onTime),
@@ -2681,6 +2617,9 @@ class _WeekDayCell extends ConsumerWidget {
 
     final color = timelineLeadColor(datedEntries);
     final patternName = lead?.label;
+    final leadPreview = lead == null
+        ? ScheduleDesignPreview.none
+        : scheduleDesignPreviewForTimelineEntry(lead, timeFormat: timeFormat);
 
     final onTime = lead == null
         ? null
@@ -2779,19 +2718,15 @@ class _WeekDayCell extends ConsumerWidget {
                       ),
                     )
                   else
-                    Container(
+                    // 137 — the LEAD row's colours as blocks on the same 4 pt
+                    // line (was: the last dated entry's one colour; a grey line
+                    // on every recurring-only day). Display only: the cell's
+                    // own tap opens the day sheet, whose rows have swatches.
+                    ScheduleDesignSwatch(
+                      preview: leadPreview,
+                      style: ScheduleSwatchStyle.bar,
                       height: 4,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(2),
-                        color: color ?? NexGenPalette.line,
-                        boxShadow: color != null
-                            ? [
-                                BoxShadow(
-                                    color: color.withValues(alpha: 0.6),
-                                    blurRadius: 4)
-                              ]
-                            : null,
-                      ),
+                      interactive: false,
                     ),
                   const SizedBox(height: 5),
 
@@ -4436,11 +4371,14 @@ class _ScheduleCard extends ConsumerWidget {
       timeFormat: timeFormat,
     );
 
-    // Extract preview colors from WLED payload
-    final previewColors = _extractStripColors(null, item.wledPayload);
-    final effectId = _extractEffectId(item.wledPayload);
+    // 137 — every colour of the design (all segments, W folded in, unlit
+    // slots dropped) from the shared resolver the swatch uses.
+    final preview = scheduleDesignPreviewForItem(item, timeFormat: timeFormat);
+    final previewColors = preview.colors;
+    final effectId = preview.effectId;
     final effectType = effectId != null ? effectTypeFromWledId(effectId) : EffectType.solid;
-    final speed = _extractNormalized(item.wledPayload, 'sx');
+    final sx = preview.speed;
+    final speed = sx == null ? 0.5 : sx / 255.0;
 
     // Extract brightness from payload (top-level bri, 0-255)
     final payloadBri = item.wledPayload?['bri'];
@@ -4484,6 +4422,13 @@ class _ScheduleCard extends ConsumerWidget {
             type: ScheduleEntryType.personalAutopilot,
             patternName: effectName ?? item.actionLabel,
             previewColors: previewColors,
+            // 137 — the design swatch replaces the three dots: every colour,
+            // and a tap shows what plays (read-only; the card tap still edits).
+            previewSwatch: ScheduleDesignSwatch(
+              preview: preview,
+              width: 44,
+              height: 20,
+            ),
             effectName: effectName != null ? item.actionLabel : null,
             timeLabel: timeDisplay,
             recurrenceLabel: recurrence,
