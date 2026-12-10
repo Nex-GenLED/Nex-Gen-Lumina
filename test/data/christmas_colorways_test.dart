@@ -1,11 +1,14 @@
-// The two three-colour Christmas cards added 2026-12-07 (owner's request):
-// "Red, Green & Yellow" and "Red, Green & Blue".
+// The two three-colour Christmas cards added 2026-12-07 (owner's request),
+// renamed and moved to the top of the folder for build 137 (2026-12-08):
+// "Retro Bulbs" (was "Red, Green & Yellow") and "Toy Workshop" (was
+// "Red, Green & Blue"). Ids, colours and effects are unchanged.
 //
-// Explore → Holidays → Christmas lists HolidayPalettes.christmas in order. The
-// twenty-two cards that shipped in build 135 stay first and unchanged; these
-// two follow. Their hex values are what is SENT. The fleet's colour gamma 2.8
-// (kNglLightGammaConfig) lights 255*(v/255)^2.8 per channel, and the values
-// were chosen for that LIT result, so the tests below check the lit colour.
+// Explore → Holidays → Christmas lists HolidayPalettes.christmas in order.
+// These two come first; the twenty-two cards that shipped in build 135
+// follow, unchanged and in their order. Their hex values are what is SENT.
+// The fleet's colour gamma 2.8 (kNglLightGammaConfig) lights
+// 255*(v/255)^2.8 per channel, and the values were chosen for that LIT
+// result, so the tests below check the lit colour.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -64,13 +67,13 @@ class _Card {
 const _cards = [
   _Card(
     'xmas_redgreenyellow',
-    'Red, Green & Yellow',
+    'Retro Bulbs',
     [_litRed, _litGreen, _litYellow],
     ['christmas', 'holiday', 'red', 'green', 'yellow', 'gold', 'tri-color'],
   ),
   _Card(
     'xmas_redgreenblue',
-    'Red, Green & Blue',
+    'Toy Workshop',
     [_litRed, _litGreen, _litBlue],
     ['christmas', 'holiday', 'red', 'green', 'blue', 'tri-color'],
   ),
@@ -109,12 +112,12 @@ void main() {
   }
 
   group('the existing cards', () {
-    test('all twenty-two of build 135 are still first, in order, unchanged', () {
+    test('all twenty-two of build 135 follow the two, in order, unchanged', () {
       expect(christmas.length, _build135.length + _cards.length);
       for (var i = 0; i < _build135.length; i++) {
         final (id, name, rgb, effects) = _build135[i];
-        final p = christmas[i];
-        expect(p.id, id, reason: 'position $i');
+        final p = christmas[_cards.length + i];
+        expect(p.id, id, reason: 'position ${_cards.length + i}');
         expect(p.name, name, reason: id);
         expect(p.colors.map(_rgb).toList(), rgb, reason: id);
         expect(p.suggestedEffects, effects, reason: id);
@@ -123,17 +126,17 @@ void main() {
       }
     });
 
-    test('Explore still lists them first in the Christmas folder', () async {
+    test('Explore lists them after the two in the Christmas folder', () async {
       final kids =
           await PatternRepository().getChildNodes(HolidayFolderIds.christmas);
-      expect(kids.take(_build135.length).map((n) => n.id).toList(),
+      expect(kids.skip(_cards.length).map((n) => n.id).toList(),
           [for (final e in _build135) e.$1]);
     });
   });
 
   group('the two new cards', () {
-    test('exist once each, last in the list, with the agreed names', () {
-      expect(christmas.skip(_build135.length).map((p) => p.id).toList(),
+    test('exist once each, first in the list, with the agreed names', () {
+      expect(christmas.take(_cards.length).map((p) => p.id).toList(),
           [for (final c in _cards) c.id]);
       for (final c in _cards) {
         expect(christmas.where((p) => p.id == c.id), hasLength(1), reason: c.id);
@@ -163,22 +166,26 @@ void main() {
       }
     });
 
-    test('the names are colour words only: no brand or character', () {
-      const allowed = {'red', 'green', 'yellow', 'blue'};
+    // Brands and characters stay covered library-wide by
+    // test/compliance/third_party_names_guard_test.dart, which scans every
+    // card's name and searchAliases.
+    test('renamed for build 137: the old colour names are hidden aliases', () {
+      const old = {
+        'xmas_redgreenyellow': 'Red, Green & Yellow',
+        'xmas_redgreenblue': 'Red, Green & Blue',
+      };
       for (final c in _cards) {
-        final words = RegExp(r'[a-z]+')
-            .allMatches(byId[c.id]!.name.toLowerCase())
-            .map((m) => m.group(0)!)
-            .toSet();
-        expect(allowed, containsAll(words), reason: c.name);
+        final p = byId[c.id]!;
+        expect(p.name, isNot(old[c.id]), reason: c.id);
+        expect(p.searchAliases, contains(old[c.id]), reason: c.id);
       }
     });
 
-    test('category: palettes in Holidays → Christmas, after the existing cards',
+    test('category: palettes in Holidays → Christmas, before the existing cards',
         () async {
       final repo = PatternRepository();
       final kids = await repo.getChildNodes(HolidayFolderIds.christmas);
-      expect(kids.skip(_build135.length).map((n) => n.id).toList(),
+      expect(kids.take(_cards.length).map((n) => n.id).toList(),
           [for (final c in _cards) c.id]);
       for (final c in _cards) {
         final n = (await repo.getNodeById(c.id))!;
@@ -296,17 +303,18 @@ void main() {
     // description and its hidden searchAliases, then SHOWS the first ten
     // palettes: names that start with the query, then alphabetical.
     //
-    // So two things are checked. Every keyword matches each card (first
-    // test). And the keywords few enough cards answer to put both in the ten
-    // shown (second test). "green", "yellow", "gold" and "blue" match too,
-    // but dozens of palettes carry those words and the ten shown are the
+    // So two things are checked. The keywords few enough cards answer to put
+    // both in the ten shown (first test). And every keyword matches each card
+    // (third test). "red", "green", "yellow", "gold" and "blue" match too, but
+    // dozens of palettes carry those words and the ten shown are the
     // alphabetically first, as for every other card in the library; that
-    // ranking is not this change's to alter.
-    test('Explore search shows both for christmas, holiday, red and tri-color',
+    // ranking is not this change's to alter. ("red" was in the first list
+    // while the names began "Red, …"; since the build-137 rename it is not.)
+    test('Explore search shows both for christmas, holiday and tri-color',
         () async {
       final repo = PatternRepository();
       for (final q in const [
-        'christmas', 'Christmas', 'holiday', 'red', 'tri-color', 'tricolor',
+        'christmas', 'Christmas', 'holiday', 'tri-color', 'tricolor',
       ]) {
         final shown = (await repo.searchLibrary(q)).palettes.map((n) => n.id);
         for (final c in _cards) {

@@ -1,8 +1,9 @@
 // The ten Christmas palettes added 2026-11-29 (owner's list), pinned.
 //
 // Explore → Holidays → Christmas lists HolidayPalettes.christmas in order.
-// The twelve that shipped before stay first and unchanged; the ten new ones
-// follow. "Winter Sunset" is the reserve that replaced the planned "Northern
+// Since build 137 the two three-colour cards (christmas_colorways_test.dart)
+// come first; the twelve that shipped before follow, unchanged, then the ten
+// new ones. "Winter Sunset" is the reserve that replaced the planned "Northern
 // Lights", which Nature & Outdoors and Seasonal Vibes already use.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,9 +42,10 @@ const _added = <(String, String, List<int>)>[
   ('xmas_icefire', 'Ice Fire', [0xFF0000, 0x00D2FF]),
 ];
 
-/// The two three-colour cards added 2026-12-07, after the ten. They are
-/// pinned in christmas_colorways_test.dart; they are named here only so the
-/// two order checks below still describe the whole folder.
+/// The two three-colour cards added 2026-12-07 and moved to the top of the
+/// folder for build 137. They are pinned in christmas_colorways_test.dart and
+/// christmas_order_137_test.dart; they are named here only so the two order
+/// checks below still describe the whole folder.
 const _later = ['xmas_redgreenyellow', 'xmas_redgreenblue'];
 
 int _rgb(Color c) => c.toARGB32() & 0xFFFFFF;
@@ -56,7 +58,7 @@ void main() {
 
   test('exactly ten new entries, after the original twelve, in order', () {
     expect(christmas.map((p) => p.id).toList(),
-        [..._original, for (final a in _added) a.$1, ..._later]);
+        [..._later, ..._original, for (final a in _added) a.$1]);
     final newIds = christmas.map((p) => p.id).toSet()
       ..removeAll(_original)
       ..removeAll(_later);
@@ -145,8 +147,8 @@ void main() {
       () async {
     final kids = await PatternRepository().getChildNodes(HolidayFolderIds.christmas);
     expect(kids.map((n) => n.id).toList(),
-        [..._original, for (final a in _added) a.$1, ..._later]);
-    for (final n in kids.skip(_original.length)) {
+        [..._later, ..._original, for (final a in _added) a.$1]);
+    for (final n in kids.where((k) => !_original.contains(k.id))) {
       expect(n.nodeType, LibraryNodeType.palette, reason: n.id);
       expect(n.isPalette, isTrue, reason: n.id);
       expect(n.teamColors, isFalse, reason: n.id);

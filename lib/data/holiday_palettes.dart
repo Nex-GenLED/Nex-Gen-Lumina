@@ -6,6 +6,48 @@ import 'package:nexgen_command/features/wled/library_hierarchy_models.dart';
 class HolidayPalettes {
   // ==================== CHRISTMAS ====================
   static const List<NamedPalette> christmas = [
+    // ---- Added 2026-12-07 (owner's request): two three-colour sets. Moved to
+    // the top of the folder and renamed 2026-12-08 (build 137, owner's
+    // request): "Retro Bulbs" was "Red, Green & Yellow", "Toy Workshop" was
+    // "Red, Green & Blue". Which new name goes on which card is the owner's
+    // assumption, not a confirmed pairing; if it is the other way round,
+    // swap the two `name:` values (and the tests that pin them). Ids,
+    // colours and effects did not change, so anything that stored an id
+    // (favourites, schedules, saved designs, the generated card ids
+    // gen_<id>_fx_<n>) still resolves. Explore lists this folder in list
+    // order: getAllHolidayPaletteNodes uses the index as sortOrder.
+    // Same shape as North Pole below: three saturated colours, its effect
+    // list, no speed or intensity override. As in the 2026-11-29 block below,
+    // the hex is what is SENT and the controller's colour gamma 2.8 lights
+    // 255*(v/255)^2.8 per channel, so each value is chosen for its LIT result
+    // (W stays 0):
+    //   yellow #FFDF00 lights (255, 175, 0)   blue #0084FF lights (0, 40, 255)
+    // This yellow is meant to read yellow; it is not the gold #FFA800 below.
+    // The searchAliases are hidden search words, never shown: the former
+    // display name first, then "holiday", "gold" (yellow card only),
+    // "tri-color" and "tricolor". The description carries the colours.
+    NamedPalette(
+      id: 'xmas_redgreenyellow',
+      name: 'Retro Bulbs',
+      searchAliases: [
+        'Red, Green & Yellow',
+        'holiday',
+        'gold',
+        'tri-color',
+        'tricolor',
+      ],
+      description: 'Christmas red, green and yellow',
+      colors: [Color(0xFFFF0000), Color(0xFF00FF00), Color(0xFFFFDF00)],
+      suggestedEffects: [12, 43, 0], // Fade, Rain, Solid (as North Pole)
+    ),
+    NamedPalette(
+      id: 'xmas_redgreenblue',
+      name: 'Toy Workshop',
+      searchAliases: ['Red, Green & Blue', 'holiday', 'tri-color', 'tricolor'],
+      description: 'Christmas red, green and blue',
+      colors: [Color(0xFFFF0000), Color(0xFF00FF00), Color(0xFF0084FF)],
+      suggestedEffects: [12, 43, 0], // Fade, Rain, Solid (as North Pole)
+    ),
     NamedPalette(
       id: 'xmas_classic',
       name: 'Classic Christmas',
@@ -172,32 +214,6 @@ class HolidayPalettes {
       description: 'Red and ice blue',
       colors: [Color(0xFFFF0000), Color(0xFF00D2FF)],
       suggestedEffects: [12, 41, 0], // Fade, Lighthouse, Solid (as Candy Cane)
-    ),
-
-    // ---- Added 2026-12-07 (owner's request): two three-colour sets. Same
-    // shape as North Pole above: three saturated colours, its effect list, no
-    // speed or intensity override. As in the block above, the hex is what is
-    // SENT and the controller's colour gamma 2.8 lights 255*(v/255)^2.8 per
-    // channel, so each value is chosen for its LIT result (W stays 0):
-    //   yellow #FFDF00 lights (255, 175, 0)   blue #0084FF lights (0, 40, 255)
-    // This yellow is meant to read yellow; it is not the gold #FFA800 above.
-    // The searchAliases are hidden search words, never shown: the card names
-    // carry the colours, the aliases carry "holiday", "gold" and "tri-color".
-    NamedPalette(
-      id: 'xmas_redgreenyellow',
-      name: 'Red, Green & Yellow',
-      searchAliases: ['holiday', 'gold', 'tri-color', 'tricolor'],
-      description: 'Christmas red, green and yellow',
-      colors: [Color(0xFFFF0000), Color(0xFF00FF00), Color(0xFFFFDF00)],
-      suggestedEffects: [12, 43, 0], // Fade, Rain, Solid (as North Pole)
-    ),
-    NamedPalette(
-      id: 'xmas_redgreenblue',
-      name: 'Red, Green & Blue',
-      searchAliases: ['holiday', 'tri-color', 'tricolor'],
-      description: 'Christmas red, green and blue',
-      colors: [Color(0xFFFF0000), Color(0xFF00FF00), Color(0xFF0084FF)],
-      suggestedEffects: [12, 43, 0], // Fade, Rain, Solid (as North Pole)
     ),
   ];
 
