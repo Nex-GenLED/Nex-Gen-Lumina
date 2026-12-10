@@ -230,8 +230,9 @@ class LuminaBrain {
     final isOpenEnded = SuggestionHistoryService.isOpenEndedQuery(userPrompt);
     // 137 patch 3: a question never changes the lights. The audio tier and
     // the multi-night plan act on their own, so a question skips both; a
-    // design a later tier composes is held back by CloudAIProcessor.
-    final isQuestion = LocalCommandParser.isQuestion(userPrompt);
+    // design a later tier composes is held back by CloudAIProcessor. A
+    // polite request ("can you turn on audio mode") is not a question.
+    final isQuestion = LocalCommandParser.isTrueQuestion(userPrompt);
 
     // ── PRE-TIER: Audio Intent Detection ──────────────────────────────────
     // Runs before all other tiers so "pulse to music", "audio mode", etc.
@@ -1958,7 +1959,7 @@ Rules:
   /// slower" is a tweak. Pure.
   static bool startsNewRequest(String prompt) {
     if (isEntryDeleteRequest(prompt)) return true;
-    if (LocalCommandParser.isQuestion(prompt)) return true;
+    if (LocalCommandParser.isTrueQuestion(prompt)) return true;
     if (_isScheduleOrTimeQuery(prompt)) return true;
     if (_dayWordPattern.hasMatch(prompt)) return true;
     if (CompoundCommandDetector.detect(prompt).temporal != null) return true;

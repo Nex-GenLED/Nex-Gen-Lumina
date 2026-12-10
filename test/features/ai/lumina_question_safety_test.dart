@@ -1,5 +1,8 @@
 // 137 (feat/137-ai-safety) patch 3: a question ("can you...", "what...",
 // "how...?") never executes a lighting command or turns the lights on.
+// Build 137 merge fix: a polite opener in front of a lighting command ("can
+// you turn on the lights") is a request, not a question; see
+// lumina_polite_request_test.dart.
 //
 // The "(red at build-136)" tests reproduce the problem at the tag; the GUARD
 // tests pass before and after. No Riverpod container, no Firebase, no model:
@@ -41,7 +44,10 @@ void main() {
         '50%?',
         "what's up?",
         'is it too bright?',
-        'can you make it #ff8800',
+        // Build 137 merge fix: "can you make it #ff8800" is a polite request
+        // and sets the colour, as at build-136
+        // (lumina_polite_request_test.dart). A true question still does not.
+        'what color is #ff8800',
       ]) {
         final c = LocalCommandParser.parse(p);
         if (_actsOnLights(c)) acted.add('"$p" -> ${c.type} ${c.parameters}');

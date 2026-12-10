@@ -61,8 +61,9 @@ class CloudAIProcessor {
       }
 
       final result = _parseAIResponse(aiResponse, text);
-      // 137 patch 3: a question never changes the lights.
-      return LocalCommandParser.isQuestion(text)
+      // 137 patch 3: a true question never changes the lights; a polite
+      // request ("can you turn on the lights") is not one.
+      return LocalCommandParser.isTrueQuestion(text)
           ? withoutWritesForQuestion(result)
           : result;
     } on AiConsentRequiredException catch (e) {

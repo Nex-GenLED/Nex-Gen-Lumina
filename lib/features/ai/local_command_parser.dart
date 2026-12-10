@@ -97,24 +97,73 @@ class LocalCommandParser {
 
   static final RegExp _endsWithQuestionMark = RegExp(r'\?[\s!.]*$');
 
-  /// True when [text] is a question: it ends with "?" or opens like one
-  /// ("what's scheduled tomorrow", "how do I set up a schedule", "can you
-  /// turn them on"), after any "hey beyond," in front. Pure.
+  /// True when [text] is phrased as a question: it ends with "?" or opens
+  /// like one ("what's scheduled tomorrow", "how do I set up a schedule",
+  /// "can you turn them on"), after any "hey beyond," in front. Pure.
   ///
-  /// 137 patch 3: [parse] gives a question no lighting command, LuminaBrain
-  /// skips the tiers that write on their own, and CloudAIProcessor holds back
-  /// any design or action a reply to a question carries.
+  /// The write gates use [isTrueQuestion], which leaves out a polite request
+  /// ([isPoliteRequest]).
   static bool isQuestion(String text) {
-    final t = text
-        .trim()
-        .toLowerCase()
-        .replaceAll('\u2019', "'")
-        .replaceFirst(_leadingAddress, '');
+    final t = _normalized(text);
     if (t.isEmpty) return false;
     if (_suggestionOpener.hasMatch(t)) return false;
     if (_endsWithQuestionMark.hasMatch(t)) return true;
     return _questionOpener.hasMatch(t);
   }
+
+  /// [text] lower-cased, with a curly apostrophe made straight and any
+  /// leading "hey beyond," removed.
+  static String _normalized(String text) => text
+      .trim()
+      .toLowerCase()
+      .replaceAll('\u2019', "'")
+      .replaceFirst(_leadingAddress, '');
+
+  /// "can you", "could you", "would you" or "will you", with an optional
+  /// "please" before or after: the polite way to ask for a command.
+  static final RegExp _politeOpener = RegExp(
+    r'^(?:please[\s,]+)?(?:can|could|would|will)\s+(?:you|u)\b[\s,]*'
+    r'(?:please\b[\s,]*)?',
+  );
+
+  /// The verbs a lighting command starts with ("turn on the lights", "dim
+  /// it", "make it red", "set it to 50%", "switch to twinkle").
+  static final RegExp _lightingVerb = RegExp(
+    r'^(?:turn|switch|shut|power|kill|set|make|change|put|dim|brighten|'
+    r'darken|light|bring|raise|lower|crank|bump|boost|apply|activate|play|'
+    r'run|start|add|slow|speed|warm)\b',
+  );
+
+  /// Build 137 merge fix \u2014 true when [text] is a polite request: "can you",
+  /// "could you", "would you" or "will you" (with an optional "please") in
+  /// front of a lighting command, as in "can you turn on the lights",
+  /// "could you turn them off" or "would you dim it?". At build-136 these
+  /// acted as commands, and they still do. Pure.
+  static bool isPoliteRequest(String text) {
+    final t = _normalized(text);
+    final opener = _politeOpener.firstMatch(t);
+    if (opener == null) return false;
+    return _lightingVerb.hasMatch(t.substring(opener.end));
+  }
+
+  /// [text] with a leading polite opener ("can you please ...") removed,
+  /// when [isPoliteRequest]; otherwise [text] after [_normalized].
+  static String _withoutPoliteOpener(String text) {
+    final t = _normalized(text);
+    return isPoliteRequest(t) ? t.replaceFirst(_politeOpener, '') : t;
+  }
+
+  /// True when [text] is a question that asks for information: phrased as a
+  /// question ([isQuestion]) and not a polite request ([isPoliteRequest]).
+  /// What, how, why, when, where, which, is, are, does and do questions are
+  /// true questions; so is "can you tell me ...". Pure.
+  ///
+  /// 137 patch 3: [parse] gives a true question no lighting command,
+  /// LuminaBrain skips the tiers that write on their own, and
+  /// CloudAIProcessor holds back any design or action a reply to a true
+  /// question carries.
+  static bool isTrueQuestion(String text) =>
+      isQuestion(text) && !isPoliteRequest(text);
 
   // ---------------------------------------------------------------------------
   // Navigation keyword → route / tab mapping
@@ -167,9 +216,9 @@ class LocalCommandParser {
     }
 
     // Try each parser in priority order. Return the first high-confidence match.
-    // 137 patch 3: a question never becomes a lighting command; only a
-    // navigation request may act on one.
-    final question = isQuestion(input);
+    // 137 patch 3: a true question never becomes a lighting command; only a
+    // navigation request may act on one. A polite request is not one.
+    final question = isTrueQuestion(input);
     final parsers = [
       if (!question) () => _parsePower(input, text),
       if (!question) () => _parseBrightness(input, text),
@@ -287,8 +336,8 @@ class LocalCommandParser {
   /// belongs to a brightness command, with at most one number: in "dim to
   /// 30% at 10" the second number is a time, not part of the command. Pure.
   static bool _isBrightnessOnly(String input) {
-    final words = input
-        .replaceFirst(_leadingAddress, '')
+    // A polite opener is not part of the command: "can you turn it up".
+    final words = _withoutPoliteOpener(input)
         .replaceAll(RegExp(r'[^\w\s%]'), ' ')
         .split(RegExp(r'\s+'))
         .where((w) => w.isNotEmpty);
