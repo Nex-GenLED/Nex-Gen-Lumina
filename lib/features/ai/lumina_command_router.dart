@@ -96,8 +96,6 @@ class LuminaCommandRouter {
         text,
         history: history,
         activePatternContext: activePatternContext,
-        // 137 patch 1: a classifier "new scene" leaves refinement mode too.
-        classification: classification.classification,
       );
       stopwatch.stop();
       debugPrint(

@@ -6,8 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nexgen_command/branding.dart';
 import 'package:nexgen_command/features/ai/ai_consent.dart';
-import 'package:nexgen_command/features/ai/command_intent_classifier.dart'
-    show CommandClassification;
 import 'package:nexgen_command/features/ai/local_command_parser.dart'
     show LocalCommandParser;
 import 'package:nexgen_command/features/ai/lumina_command.dart';
@@ -37,15 +35,13 @@ class CloudAIProcessor {
   ///
   /// Conversation [history] is used for multi-turn context. When the
   /// conversation has an [activePatternContext] AND [text] asks to tweak it
-  /// ([isRefinementOf], given the router's [classification]), refinement mode
-  /// is used instead. A reply to a question changes nothing
-  /// ([withoutWritesForQuestion]).
+  /// ([isRefinementOf]), refinement mode is used instead. A reply to a
+  /// question changes nothing ([withoutWritesForQuestion]).
   static Future<LuminaCommandResult> process(
     WidgetRef ref,
     String text, {
     List<LuminaMessage> history = const [],
     Map<String, dynamic>? activePatternContext,
-    CommandClassification? classification,
   }) async {
     try {
       String aiResponse;
@@ -54,8 +50,7 @@ class CloudAIProcessor {
       // 137 patch 1: a new request (a schedule, a cancel, a question, a team,
       // an event, a fresh look) leaves refinement mode and takes the full
       // pipeline, which can schedule, delete and answer.
-      if (activePatternContext != null &&
-          isRefinementOf(text, classification: classification)) {
+      if (activePatternContext != null && isRefinementOf(text)) {
         aiResponse = await LuminaBrain.chatRefinement(
           ref,
           text,
@@ -139,17 +134,13 @@ class CloudAIProcessor {
 
   /// 137 patch 1 — whether [text], typed while a design is on the lights,
   /// asks to TWEAK that design ("a little slower", "more red", "tone it
-  /// down"). It does not when the router's classifier calls it a new scene
-  /// ("surprise me", "christmas") or [LuminaBrain.startsNewRequest] finds a
-  /// cancel, a question, a schedule or time, a team or an event in it.
-  /// Pure.
-  static bool isRefinementOf(
-    String text, {
-    CommandClassification? classification,
-  }) {
-    if (classification == CommandClassification.newScene) return false;
-    return !LuminaBrain.startsNewRequest(text);
-  }
+  /// down", "switch to twinkle"). It does not when
+  /// [LuminaBrain.startsNewRequest] finds a cancel, a question, a schedule or
+  /// time, a team or an event in it. The intent classifier's "new scene" is
+  /// not used here: it also fires on tweaks said with "switch to", "how
+  /// about" or "give me". Pure.
+  static bool isRefinementOf(String text) =>
+      !LuminaBrain.startsNewRequest(text);
 
   /// 137 patch 3 — added to a reply to a question whose design or action was
   /// held back, so the reply never stands for a change that did not happen.

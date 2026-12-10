@@ -9,8 +9,8 @@
 // The "(red at build-136)" tests reproduce the problem at the tag; the GUARD
 // tests pass before and after.
 
-import 'dart:io';
-
+import 'package:flutter/painting.dart' show Color;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexgen_command/data/team_color_resolver.dart';
 import 'package:nexgen_command/features/ai/ai_consent.dart';
@@ -20,6 +20,11 @@ import 'package:nexgen_command/features/ai/local_command_parser.dart';
 import 'package:nexgen_command/features/ai/lumina_brain.dart';
 import 'package:nexgen_command/features/ai/lumina_command.dart';
 import 'package:nexgen_command/features/ai/lumina_command_router.dart';
+import 'package:nexgen_command/features/favorites/favorites_providers.dart';
+import 'package:nexgen_command/features/scenes/scene_models.dart';
+import 'package:nexgen_command/features/scenes/scene_providers.dart';
+import 'package:nexgen_command/features/wled/wled_models.dart';
+import 'package:nexgen_command/features/wled/wled_providers.dart';
 
 import '../../helpers/lumina_stop_ref.dart';
 
@@ -29,6 +34,57 @@ const _greeting = 'Hey! What would you like to do with your lights?';
 Future<LuminaCommandResult> _processAfterDesign(String prompt) =>
     CloudAIProcessor.process(StopRef(), prompt,
         activePatternContext: kDesignOnTheLights);
+
+/// A WidgetRef for [LuminaCommandRouter.route] that answers the reads the
+/// router and the intent classifier make before Tier 2: no favourites, no
+/// saved scenes, [kDesignOnTheLights] (solid blue) on the lights and the
+/// plain local parser. Every other read throws [ProviderReached], as
+/// [StopRef] does.
+class _RouterRef implements WidgetRef {
+  final _classification = StateController<ClassificationResult?>(null);
+
+  @override
+  T read<T>(ProviderListenable<T> provider) {
+    final Object value;
+    if (identical(provider, favoritesPatternsProvider)) {
+      value = const AsyncValue<List<FavoritePattern>>.data([]);
+    } else if (identical(provider, allScenesProvider)) {
+      value = const AsyncValue<List<Scene>>.data([]);
+    } else if (identical(provider, wledStateProvider)) {
+      value = const WledStateModel(
+        isOn: true,
+        brightness: 200,
+        speed: 128,
+        intensity: 128,
+        color: Color(0xFF0046FF),
+        connected: true,
+        warmWhite: 0,
+        supportsRgbw: true,
+      );
+    } else if (identical(provider, localCommandParserProvider)) {
+      value = (String text) => LocalCommandParser.parse(text);
+    } else if (identical(provider, latestClassificationProvider.notifier)) {
+      value = _classification;
+    } else {
+      throw ProviderReached(provider);
+    }
+    return value as T;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw ProviderReached(
+      invocation.positionalArguments.isEmpty
+          ? null
+          : invocation.positionalArguments.first);
+}
+
+/// What the router did with [prompt] typed after a design: `refine` when it
+/// reached the (closed) refinement call, otherwise its reply.
+Future<String> _routeOutcome(String prompt) async {
+  final r = await LuminaCommandRouter.route(_RouterRef(), prompt,
+      activePatternContext: kDesignOnTheLights);
+  return r.responseText == kAiConsentOffMessage ? 'refine' : r.responseText;
+}
 
 /// The router's reply to [prompt] typed after a design, or `stop: provider`
 /// when it went past Tier 0 and read a provider.
@@ -71,13 +127,6 @@ void main() {
     test('a status question is answered on the phone (red at build-136)',
         () async {
       expect(await _routeAfterDesign('are you there?'), _greeting);
-    });
-
-    test('the router hands its classification to the refinement switch '
-        '(red at build-136)', () {
-      final src = File('lib/features/ai/lumina_command_router.dart')
-          .readAsStringSync();
-      expect(src, contains('classification: classification.classification'));
     });
 
     test('GUARD: a real tweak still goes to the refinement prompt', () async {
@@ -141,21 +190,56 @@ void main() {
     });
   });
 
-  test('CloudAIProcessor.isRefinementOf follows the classifier', () {
-    expect(CloudAIProcessor.isRefinementOf('surprise me'), isTrue);
-    expect(
-        CloudAIProcessor.isRefinementOf('surprise me',
-            classification: CommandClassification.newScene),
-        isFalse);
-    expect(
-        CloudAIProcessor.isRefinementOf('a little slower',
-            classification: CommandClassification.adjustment),
-        isTrue);
-    expect(
-        CloudAIProcessor.isRefinementOf('a little slower',
-            classification: CommandClassification.ambiguous),
-        isTrue);
-    expect(CloudAIProcessor.isRefinementOf('cancel tonight'), isFalse);
+  test('CloudAIProcessor.isRefinementOf is the opposite of startsNewRequest',
+      () {
+    for (final p in const [
+      'a little slower',
+      'switch to twinkle',
+      'how about a chase',
+      'cancel tonight',
+      'chiefs colors',
+    ]) {
+      expect(CloudAIProcessor.isRefinementOf(p),
+          !LuminaBrain.startsNewRequest(p),
+          reason: p);
+    }
+  });
+
+  // Review of 6dbce81a: the router also passed the intent classifier's
+  // result, and a classifier "new scene" left refinement mode. The
+  // classifier calls a tweak said with "switch to", "how about" or "give me"
+  // a new scene, so those tweaks got a fresh design that dropped the colours
+  // on the lights. These go through LuminaCommandRouter.route itself, with
+  // the real classifier.
+  group('router, with a design on the lights', () {
+    test('review: a tweak the classifier calls a new scene still refines '
+        '(red at 6dbce81a)', () async {
+      final got = {
+        for (final p in const [
+          'switch to twinkle',
+          'how about a chase',
+          'give me some sparkle',
+          'a deeper forest green',
+        ])
+          p: await _routeOutcome(p),
+      };
+      expect(got, {
+        'switch to twinkle': 'refine',
+        'how about a chase': 'refine',
+        'give me some sparkle': 'refine',
+        'a deeper forest green': 'refine',
+      });
+    });
+
+    test('GUARD: a tweak refines and a new request does not', () async {
+      expect(await _routeOutcome('a little slower'), 'refine');
+      expect(await _routeOutcome('keep the holiday colors but slower'),
+          'refine');
+      expect(await _routeOutcome('chiefs colors'), isNot('refine'));
+      expect(await _routeOutcome('christmas lights every night this week'),
+          isNot('refine'));
+      expect(await _routeOutcome('are you there?'), _greeting);
+    });
   });
 
   test('ordinary words in a tweak are not team names', () {
