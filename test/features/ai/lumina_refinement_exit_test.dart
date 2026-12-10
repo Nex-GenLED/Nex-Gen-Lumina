@@ -12,6 +12,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexgen_command/data/team_color_resolver.dart';
 import 'package:nexgen_command/features/ai/ai_consent.dart';
 import 'package:nexgen_command/features/ai/cloud_ai_processor.dart';
 import 'package:nexgen_command/features/ai/command_intent_classifier.dart';
@@ -157,14 +158,49 @@ void main() {
     expect(CloudAIProcessor.isRefinementOf('cancel tonight'), isFalse);
   });
 
-  test('ordinary words are not team names', () {
+  test('ordinary words in a tweak are not team names', () {
     for (final p in const [
       'keep the current colors but slower',
       'more sky blue',
       'a deeper forest green',
     ]) {
-      expect(LuminaBrain.mentionsKnownTeam(p), isFalse, reason: p);
+      expect(LuminaBrain.startsNewRequest(p), isFalse, reason: p);
     }
+    expect(LuminaBrain.startsNewRequest('kc current colors'), isTrue);
     expect(LuminaBrain.mentionsKnownTeam('kc current'), isTrue);
+  });
+
+  // Review of 6dbce81a: the tweak-only words were added to the GLOBAL team
+  // gate, so a team nickname on its own stopped reaching the team tier
+  // anywhere, not only while a design was on the lights.
+  test('review: a team nickname is still a team name outside a tweak '
+      '(red at 6dbce81a)', () {
+    for (final p in const [
+      'fever colors',
+      'go liberty',
+      'sparks lights',
+      'mercury colors',
+      'current colors',
+    ]) {
+      expect(LuminaBrain.mentionsKnownTeam(p), isTrue, reason: p);
+      expect(LuminaBrain.isSportsRequest(p), isTrue, reason: p);
+    }
+    for (final p in const [
+      'fever colors',
+      'go liberty',
+      'sparks lights',
+      'mercury colors',
+    ]) {
+      expect(LuminaBrain.startsNewRequest(p), isTrue, reason: p);
+    }
+  });
+
+  // Patch 2 lets "turn the den lights down" past the brightness rules, so
+  // the brain sees it. The resolver does match the Denver alias "den"; the
+  // short-alias list is what keeps it a lighting request.
+  test('GUARD: a short team alias inside a dim request is not a team', () {
+    const p = 'turn the den lights down';
+    expect(TeamColorResolver.resolve(p)?.matchedAlias, 'den');
+    expect(LuminaBrain.mentionsKnownTeam(p), isFalse);
   });
 }

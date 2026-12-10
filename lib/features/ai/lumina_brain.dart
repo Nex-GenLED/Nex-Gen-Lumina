@@ -1801,20 +1801,31 @@ Rules:
     'orange', 'green', 'browns', 'brown', 'wave', 'flames', 'flame', 'crew',
     'union', 'galaxy', 'earthquakes', 'rapids', 'dynamo', 'revolution',
     'nets', 'rockets', 'spurs', 'bucks', 'jets', 'sharks', 'wizards',
-    // 137 patch 2: short aliases that are ordinary words. "it was too
-    // bright, turn it down" is a brightness complaint, not a Washington
-    // team request.
+    // 137 patch 2: short aliases that are ordinary words. The brightness
+    // rules now pass "it was too bright, turn it down" and "turn the den
+    // lights down" on; they are lighting requests, not Washington or Denver
+    // team requests.
     'was', 'ten', 'den', 'sea', 'van', 'car', 'min', 'oak', 'pit',
-    // 137 patch 1: single-word aliases that are ordinary words in a tweak
-    // ("keep the current colors but slower").
-    'current', 'sky', 'forest', 'spirit', 'pride', 'dream', 'sparks',
-    'fever', 'liberty', 'mercury', 'courage',
+  };
+
+  /// [_ambiguousTeamWords] plus single-word aliases that are ordinary words
+  /// in a tweak of the design on the lights ("keep the current colors but
+  /// slower", "more sky blue", "a deeper forest green"). Used only by
+  /// [startsNewRequest]: outside a tweak, "current colors" is still a team
+  /// request, as are team nicknames such as "fever colors".
+  static const Set<String> _tweakAmbiguousTeamWords = {
+    ..._ambiguousTeamWords,
+    'current', 'sky', 'forest', 'spirit', 'pride',
   };
 
   /// True when [query] names a team the app knows: an exact alias match on
   /// at least one whole word, and not a lone ordinary word.
   @visibleForTesting
-  static bool mentionsKnownTeam(String query) {
+  static bool mentionsKnownTeam(String query) =>
+      _namesKnownTeam(query, _ambiguousTeamWords);
+
+  /// [mentionsKnownTeam] with [ambiguous] as the lone ordinary words.
+  static bool _namesKnownTeam(String query, Set<String> ambiguous) {
     final cleaned = query.replaceAll(_immediacyPattern, ' ');
     final result = TeamColorResolver.resolve(cleaned);
     if (result == null) return false;
@@ -1825,7 +1836,7 @@ Rules:
     final alias = result.matchedAlias.trim();
     if (alias.contains(' ')) return true;
     if (alias.length < 3) return false;
-    return !_ambiguousTeamWords.contains(alias);
+    return !ambiguous.contains(alias);
   }
 
   /// The words the app knows for a lighting prompt, so a miss can say what
@@ -1951,7 +1962,7 @@ Rules:
     if (_isScheduleOrTimeQuery(prompt)) return true;
     if (_dayWordPattern.hasMatch(prompt)) return true;
     if (CompoundCommandDetector.detect(prompt).temporal != null) return true;
-    if (mentionsKnownTeam(prompt)) return true;
+    if (_namesKnownTeam(prompt, _tweakAmbiguousTeamWords)) return true;
     final lower = prompt.toLowerCase();
     if (_babyColourPattern.hasMatch(lower) && !lower.contains('shower')) {
       return false;
