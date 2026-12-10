@@ -332,12 +332,43 @@ class LocalCommandParser {
 
   static final RegExp _numberWord = RegExp(r'^\d{1,3}%?$');
 
+  /// Build 137 merge fix — a brightness command aimed at named lights:
+  /// "turn the den lights down", "turn up the front porch lights", "bring
+  /// the house lights up", "put the den lights down", "dim the porch
+  /// lights". Group 1 is everything up to "the" / "my"; group 2 is one to
+  /// three place words; group 3 is "light" / "lights". At build-136 these
+  /// dimmed or brightened the lights at once, as "turn the lights down"
+  /// does; [_isBrightnessOnly] drops the place words before its word check.
+  static final RegExp _namedLights = RegExp(
+    r'\b((?:(?:turn|bring|put)(?:\s+(?:up|down))?|dim|brighten)\s+'
+    r'(?:the|my|all\s+the|all\s+my)\s+)((?:[a-z]+\s+){1,3}?)(lights?)\b',
+  );
+
+  /// Words that name something other than a place, so "turn the speed of
+  /// the lights down" and "turn the effect lights up" stay out of
+  /// [_namedLights].
+  static final RegExp _notAPlace = RegExp(
+    r'\b(?:speed|effect|effects|pattern|patterns|animation|color|colors|'
+    r'colour|colours|music|sound|volume|of|for|in|on|at|to|with|from|by)\b',
+  );
+
+  /// [input] with the place words of a [_namedLights] command removed
+  /// ("turn the den lights down" -> "turn the lights down"), or null when
+  /// [input] has none.
+  static String? _withoutPlaceWords(String input) {
+    final m = _namedLights.firstMatch(input);
+    if (m == null || _notAPlace.hasMatch(m.group(2)!)) return null;
+    return input.replaceRange(m.start, m.end, '${m.group(1)}${m.group(3)}');
+  }
+
   /// True when every word of [input] (after any "hey beyond," in front)
   /// belongs to a brightness command, with at most one number: in "dim to
   /// 30% at 10" the second number is a time, not part of the command. Pure.
   static bool _isBrightnessOnly(String input) {
     // A polite opener is not part of the command: "can you turn it up".
-    final words = _withoutPoliteOpener(input)
+    // Nor are the place words of "turn the den lights down".
+    final command = _withoutPoliteOpener(input);
+    final words = (_withoutPlaceWords(command) ?? command)
         .replaceAll(RegExp(r'[^\w\s%]'), ' ')
         .split(RegExp(r'\s+'))
         .where((w) => w.isNotEmpty);
@@ -366,9 +397,12 @@ class LocalCommandParser {
 
   /// True when [input] uses set / put / make with only a bare "up" or "down"
   /// for a direction: "set it up" is a set-up and "put them down" is not a
-  /// dim. "make it brighter" and "set brightness up" still name brightness.
+  /// dim. "make it brighter" and "set brightness up" still name brightness,
+  /// and "put the den lights down" names the lights (build 137 merge fix).
   static bool _isSetPutMakeUpDown(String input) =>
-      _setPutMake.hasMatch(input) && !_brightnessNamed.hasMatch(input);
+      _setPutMake.hasMatch(input) &&
+      !_brightnessNamed.hasMatch(input) &&
+      _withoutPlaceWords(_withoutPoliteOpener(input)) == null;
 
   static LuminaCommand? _parseBrightness(String input, String raw) {
     final brightnessOnly = _isBrightnessOnly(input);
