@@ -25,6 +25,9 @@ const kCommandDirs = [
   'lib/features/wled',
   'lib/features/game_day',
   'lib/features/neighborhood',
+  // Beyond the audit's list (review of Slice 0): scenes apply to the
+  // selected controller.
+  'lib/features/scenes',
 ];
 
 /// (a) Command files picked by name prefix inside a folder (not recursive).
@@ -50,6 +53,14 @@ const kCommandFiles = [
   'lib/services/segment_pattern_generator.dart',
   'lib/features/design/services/pattern_composer.dart',
   'lib/services/wled_config_pusher.dart',
+  // Beyond the audit's list (review of Slice 0): other files that send.
+  // The channel on/off chips are reused unchanged by the area view, so they
+  // stay picture-free too.
+  'lib/features/dashboard/widgets/channel_power_controls.dart',
+  'lib/features/schedule/pattern_preset_fanout.dart',
+  'lib/features/schedule/calendar_entry_lease_manager.dart',
+  'lib/features/schedule/schedule_enforcement.dart',
+  'lib/features/schedule/sunrise_off_service.dart',
 ];
 
 /// (b) Nothing under lib/features/picture/ may contain these (comments too,

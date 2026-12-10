@@ -212,6 +212,59 @@ List<String> _record(RooflineLightPainter painter, [Size size = _box]) {
   return rec.log;
 }
 
+/// One letter per look colour (keyed by ARGB), so a hue pin reads at a
+/// glance.
+final _hueLetter = <int, String>{
+  _amber.toARGB32(): 'A',
+  _red.toARGB32(): 'R',
+  _white.toARGB32(): 'W',
+  _blue.toARGB32(): 'B',
+};
+
+/// HUE PIN probe. Every dot paints through a gradient shader, and dart:ui
+/// gradients are opaque, so the draw log cannot see hue (a red/blue swap
+/// would pass every pin above). This is the overlay's own painter with every
+/// argument copied; it records the colour the solid branch hands each dot it
+/// draws, one string per run (each run starts again at LED 0). Its draw log
+/// must equal the overlay painter's, so it draws exactly what the hero drew.
+class _HueProbe extends RooflineLightPainter {
+  _HueProbe(RooflineLightPainter p)
+      : super(
+          colors: p.colors,
+          animationPhase: p.animationPhase,
+          effectId: p.effectId,
+          speed: p.speed,
+          intensity: p.intensity,
+          mask: p.mask,
+          isOn: p.isOn,
+          brightness: p.brightness,
+          ledCount: p.ledCount,
+          targetAspectRatio: p.targetAspectRatio,
+          imageAlignment: p.imageAlignment,
+          useBoxFitCover: p.useBoxFitCover,
+          sourceAspectRatio: p.sourceAspectRatio,
+          backgroundColor: p.backgroundColor,
+          colorGroupSize: p.colorGroupSize,
+          spacing: p.spacing,
+          paletteId: p.paletteId,
+          reverse: p.reverse,
+          segmentPaths: p.segmentPaths,
+          realIndexMode: p.realIndexMode,
+        );
+
+  final List<StringBuffer> runs = [];
+
+  @override
+  Color solidLedColor(int index, int count, List<Color> colors) {
+    final c = super.solidLedColor(index, count, colors);
+    if (index == 0 || runs.isEmpty) runs.add(StringBuffer());
+    final argb = c.toARGB32();
+    runs.last.write(
+        _hueLetter[argb] ?? '<${argb.toRadixString(16).padLeft(8, '0')}>');
+    return c;
+  }
+}
+
 void main() {
   setUp(RooflineLightPainter.resetAspectWarning);
 
@@ -295,6 +348,34 @@ void main() {
       expect(_record(painter), isEmpty);
       await tester.pumpWidget(const SizedBox.shrink());
     });
+  });
+
+  group('Slice 0 hue pins: the colour of each dot, traced home (solid branch)',
+      () {
+    // Derived by hand from the build-136 painter, 10 dots per run:
+    //   solid      one colour on every dot;
+    //   grp2_spc1  _getColorForLed's (i ~/ 2) % 2 on the drawn indices
+    //              0,1,3,4,6,7,9 (2, 5 and 8 are the spacing gaps);
+    //   blocks     solidPaletteBlockIndex(i, 10, 3) = (i * 3) ~/ 10.
+    // The chase look does not go through solidLedColor, so it has no hue pin.
+    const expected = <String, String>{
+      'solid': 'AAAAAAAAAA',
+      'grp2_spc1': 'RRWRWWR',
+      'blocks': 'RRRRWWWBBB',
+    };
+    for (final look in expected.entries) {
+      testWidgets('traced x ${look.key}', (tester) async {
+        final painter = await _pumpOverlay(tester,
+            state: _looks[look.key]!, config: _tracedHome());
+        final probe = _HueProbe(painter);
+        expect(_record(probe), _record(painter),
+            reason: 'the probe must draw exactly what the overlay drew');
+        expect([for (final r in probe.runs) r.toString()],
+            List<String>.filled(3, look.value),
+            reason: 'one string per run, in draw order');
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
   });
 
   testWidgets('Slice 0 pin: DesignPreview real-index mode', (tester) async {

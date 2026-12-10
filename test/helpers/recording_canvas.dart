@@ -14,7 +14,9 @@
 // <paint> = aarrggbb style wW cap shader mask blend [extras]
 //   shader: none | gradient | image | other. dart:ui gradients are opaque, so
 //           a gradient's colours are NOT logged; hue is pinned by the
-//           painter's own solidLedColor tests and the lens pass's alpha.
+//           painter's own solidLedColor tests, the lens pass's alpha, and
+//           the hue pins in roofline_painter_pins_test.dart (solid branch
+//           only: no chase hue is pinned).
 //   mask:   - | MaskFilter.toString() (same text on both SDKs)
 //   extras: only when not the default: aa:off, join:x, colorFilter,
 //           imageFilter, invert
